@@ -1,0 +1,77 @@
+{
+  "family": "lines",
+  "geometry_seed": 2026,
+  "args": {
+    "checkpoint": "/mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/checkpoints/unet_best.pth",
+    "family": "lines",
+    "geometry_seed": 2026,
+    "fix": [],
+    "n_init": 8,
+    "n_iter": 40,
+    "n_candidates": 512,
+    "n_samples": 17,
+    "tolerance_scale": 1.0,
+    "xi": 0.01,
+    "observer": "physics",
+    "seed": 0
+  },
+  "best_params": {
+    "dose": 2.1795131753257255,
+    "core": 0.5,
+    "halo": 19.755904942121102,
+    "fraction": 0.05,
+    "gain": 1.0729626876867553,
+    "dx": 0,
+    "dy": 0,
+    "contrast": 20.0
+  },
+  "best_iteration": 48,
+  "settings": {
+    "Notebook nominal": {
+      "params": {
+        "dose": 1.6,
+        "core": 1.1,
+        "halo": 13.0,
+        "fraction": 0.18,
+        "gain": 1.0,
+        "dx": 2.0,
+        "dy": -1.0,
+        "contrast": 12.0
+      },
+      "physics_mean_softIoU_under_variation": 0.127821147441864,
+      "physics_std": 0.06741338968276978,
+      "unet_mean_softIoU_under_variation": 0.12834888696670532,
+      "unet_std": 0.06783734261989594,
+      "physics_exact_setpoint_softIoU": 0.13495902850414584,
+      "physics_exact_setpoint_hard_mask": {
+        "IoU": 0.11360448807854137,
+        "Dice": 0.2040302267002519,
+        "edge_nm": 1.7945078901544653
+      },
+      "unet_vs_physics_softIoU": 0.9859275221824646
+    },
+    "BO best": {
+      "params": {
+        "dose": 2.1795131753257255,
+        "core": 0.5,
+        "halo": 19.755904942121102,
+        "fraction": 0.05,
+        "gain": 1.0729626876867553,
+        "dx": 0.0,
+        "dy": 0.0,
+        "contrast": 20.0
+      },
+      "physics_mean_softIoU_under_variation": 0.7774907350540161,
+      "physics_std": 0.16901345551013947,
+      "unet_mean_softIoU_under_variation": 0.7761023044586182,
+      "unet_std": 0.16727329790592194,
+      "physics_exact_setpoint_softIoU": 0.9975283420582391,
+      "physics_exact_setpoint_hard_mask": {
+        "IoU": 1.0,
+        "Dice": 1.0,
+        "edge_nm": 0.0
+      },
+      "unet_vs_physics_softIoU": 0.9934821724891663
+    }
+  }
+}

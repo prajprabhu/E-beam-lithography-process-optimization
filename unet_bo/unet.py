@@ -1,0 +1,97 @@
+"""U-Net from UNET.ipynb, used with a 3-channel (RGB exposure) input and a
+1-channel output (logit of the hard developed mask).
+
+The architecture is unchanged from the notebook: four down-sampling stages
+(64-128-256-512), a 1024-channel bottleneck and four up-sampling stages with
+skip connections. Input height and width must be divisible by 16; the
+80 x 80 TwinLitho grid gives 80 -> 40 -> 20 -> 10 -> 5 at the bottleneck.
+"""
+import torch
+import torch.nn as nn
+
+
+class DoubleConv(nn.Module):
+    """Two 3x3 convolutions, each followed by ReLU (spatial size preserved)."""
+
+    def __init__(self, in_channels, out_channels):
+        super().__init__()
+        self.conv_op = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1),
+            nn.ReLU(inplace=True),
+        )
+
+    def forward(self, x):
+        return self.conv_op(x)
+
+
+class DownSample(nn.Module):
+    """Encoder stage: DoubleConv (kept for the skip connection), then 2x2 max-pool."""
+
+    def __init__(self, in_channels, out_channels):
+        super().__init__()
+        self.conv = DoubleConv(in_channels, out_channels)
+        self.pool = nn.MaxPool2d(kernel_size=2, stride=2)
+
+    def forward(self, x):
+        down = self.conv(x)
+        return down, self.pool(down)
+
+
+class UpSample(nn.Module):
+    """Decoder stage: 2x transposed-conv upsampling, concat skip, DoubleConv."""
+
+    def __init__(self, in_channels, out_channels):
+        super().__init__()
+        self.up = nn.ConvTranspose2d(in_channels, in_channels // 2, kernel_size=2, stride=2)
+        self.conv = DoubleConv(in_channels, out_channels)
+
+    def forward(self, x1, x2):
+        x1 = self.up(x1)
+        return self.conv(torch.cat([x1, x2], 1))
+
+
+class UNet(nn.Module):
+    """U-Net mapping (B, in_channels, H, W) -> (B, num_classes, H, W) logits."""
+
+    def __init__(self, in_channels=3, num_classes=1):
+        super().__init__()
+        self.down_convolution_1 = DownSample(in_channels, 64)
+        self.down_convolution_2 = DownSample(64, 128)
+        self.down_convolution_3 = DownSample(128, 256)
+        self.down_convolution_4 = DownSample(256, 512)
+
+        self.bottle_neck = DoubleConv(512, 1024)
+
+        self.up_convolution_1 = UpSample(1024, 512)
+        self.up_convolution_2 = UpSample(512, 256)
+        self.up_convolution_3 = UpSample(256, 128)
+        self.up_convolution_4 = UpSample(128, 64)
+
+        self.out = nn.Conv2d(in_channels=64, out_channels=num_classes, kernel_size=1)
+
+    def forward(self, x):
+        if x.shape[-1] % 16 or x.shape[-2] % 16:
+            raise ValueError(f'U-Net input H, W must be divisible by 16, got {tuple(x.shape[-2:])}')
+        down_1, p1 = self.down_convolution_1(x)
+        down_2, p2 = self.down_convolution_2(p1)
+        down_3, p3 = self.down_convolution_3(p2)
+        down_4, p4 = self.down_convolution_4(p3)
+
+        b = self.bottle_neck(p4)
+
+        up_1 = self.up_convolution_1(b, down_4)
+        up_2 = self.up_convolution_2(up_1, down_3)
+        up_3 = self.up_convolution_3(up_2, down_2)
+        up_4 = self.up_convolution_4(up_3, down_1)
+        return self.out(up_4)
+
+
+def load_unet(checkpoint_path, device):
+    """Rebuild a U-Net from a checkpoint written by train_unet.py; returns (model, checkpoint)."""
+    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    model = UNet(ckpt['in_channels'], ckpt['num_classes']).to(device)
+    model.load_state_dict(ckpt['model_state'])
+    model.eval()
+    return model, ckpt
