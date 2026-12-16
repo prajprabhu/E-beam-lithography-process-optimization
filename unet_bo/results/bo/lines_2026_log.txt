@@ -1,0 +1,48 @@
+Loaded U-Net from /mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/checkpoints/unet_best.pth (epoch 39, val soft IoU 0.9391)
+Design: dose on 1426 target pixels + process ['core', 'halo', 'fraction', 'gain', 'dx', 'dy', 'contrast']; fixed: none
+Uncertainty: K=17 perturbations of all process parameters, tolerance scale 1.0
+Starting design: 16 points, best 1-softIoU = 0.4389
+iter   1 | EI 2.15e-01 | predicted 0.2226 ± 0.1677 | observed 0.2220 | best 0.2220 | refined | mean dose 2.73 | core=0.5, halo=11.6, fraction=0.05, gain=0.848, dx=0, dy=0, contrast=20
+iter   2 | EI 6.21e-02 | predicted 0.2226 ± 0.1687 | observed 0.2219 | best 0.2219 | refined | mean dose 2.88 | core=0.5, halo=14.6, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter   3 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=13.9, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter   4 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter   5 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.90 | core=0.5, halo=13.6, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter   6 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter   7 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.90 | core=0.5, halo=13.8, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter   8 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14.1, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter   9 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  10 | EI 6.22e-02 | predicted 0.2224 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  11 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14.1, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  12 | EI 6.22e-02 | predicted 0.2224 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  13 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  14 | EI 6.22e-02 | predicted 0.2224 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  15 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=15.6, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  16 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  17 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  18 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  19 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=15.6, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  20 | EI 6.22e-02 | predicted 0.2225 ± 0.1689 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=15.7, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  21 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  22 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=13.9, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  23 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  24 | EI 6.22e-02 | predicted 0.2224 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=13.9, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  25 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  26 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  27 | EI 6.22e-02 | predicted 0.2224 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  28 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  29 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14.1, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  30 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14.1, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  31 | EI 6.22e-02 | predicted 0.2225 ± 0.1689 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14.1, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  32 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  33 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14.1, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  34 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=13.9, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  35 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.90 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  36 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  37 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.90 | core=0.5, halo=13.9, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  38 | EI 6.22e-02 | predicted 0.2225 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.92 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  39 | EI 6.22e-02 | predicted 0.2224 ± 0.1688 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+iter  40 | EI 6.22e-02 | predicted 0.2225 ± 0.1689 | observed 0.2220 | best 0.2219 | refined | mean dose 2.91 | core=0.5, halo=14.3, fraction=0.05, gain=0.8, dx=0, dy=0, contrast=20
+Notebook setting  | twin soft IoU 0.1278 ± 0.0674 | U-Net 0.1296 ± 0.0692 | setpoint: soft IoU 0.1350, hard IoU 0.1136, edge 1.79 nm | dose 1.60 ± 0.00
+BO best           | twin soft IoU 0.7781 ± 0.1699 | U-Net 0.7774 ± 0.1687 | setpoint: soft IoU 0.9992, hard IoU 1.0000, edge 0.00 nm | dose 2.88 ± 0.55
+Best process parameters: {'core': 0.5, 'halo': 14.566978454589844, 'fraction': 0.05000000074505806, 'gain': 0.800000011920929, 'dx': 0, 'dy': 0, 'contrast': 20.0}
+Saved results to /mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/results/bo/lines_2026

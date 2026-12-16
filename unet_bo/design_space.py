@@ -1,25 +1,28 @@
-"""Design variables: uniform dose level + process parameters.
+"""Design variables: a non-uniform dose map plus the process parameters.
 
-The same ranges are used for
-  * sampling the U-Net training data (so BO never leaves the training domain), and
-  * the box constraints of the Bayesian optimisation.
+Design = (dose map, process vector)
+  * dose map : one dose value in [0, DOSE_CAP] for every pixel of the target
+               (pixels outside the target stay 0);
+  * process  : core, halo, fraction, gain, dx, dy, contrast.
 
-Bounds stretch reasonably around the values used in TwinLitho_Challenge.ipynb
-(SEM PMMA/Si preset with dx=2, dy=-1, uniform dose 1.6). For reference, the
-notebook presets span core 0.55-1.1 nm, halo 13-20 nm, fraction 0.09-0.22, and
-its "process shift" test uses core 1.35 nm, gain 0.87, dx 4.
+Process bounds stretch reasonably around the values used in
+TwinLitho_Challenge.ipynb (SEM PMMA/Si preset, dx=2, dy=-1, contrast 12).
+`tolerance` is the half-width of random process variation around a setpoint;
+it is how the BO surrogate builds its uncertainty (surrogate.py).
 
-`tolerance` is the half-width of random process variation around a setpoint.
-It is NOT a bound: it is how the BO surrogate builds its uncertainty
-(see surrogate.RobustIoUSurrogate). The dose level is treated as exact.
-
-`contrast` does not affect the exposure; it sets the steepness of the soft
-development sigmoid expit(contrast * (exposure - 1)), which is the U-Net's
-target. It is given to the U-Net as an extra input channel (encoding.py).
+Random dose maps (training data and the BO starting design) come from
+`random_dose_map`, which fills the target's pixels with values in [0, 4]:
+    dose = (1 - mix) * base + mix * field
+where `field` is an independent uniform(0, 4) value per pixel, optionally
+smoothed over `smooth` pixels and rescaled back to [0, 4]. mix = 1, smooth = 0
+is a fully random fill; mix = 0 is the uniform dose `base * target`.
 """
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.ndimage import gaussian_filter
+
+from config import DOSE_CAP
 
 
 @dataclass(frozen=True)
@@ -39,70 +42,66 @@ class ParamSpec:
         return int(round(self.high - self.low)) + 1
 
 
-PARAM_SPECS = (
-    ParamSpec('dose', 0.5, 4.0, 1.6, 0.0, unit='norm.',
-              description='uniform dose level; dose map = dose x target (<= cap 4.0)'),
-    ParamSpec('core', 0.5, 2.0, 1.1, 0.15, unit='nm',
-              description='forward-scatter Gaussian sigma'),
-    ParamSpec('halo', 8.0, 22.0, 13.0, 1.5, unit='nm',
-              description='backscatter Gaussian sigma'),
-    ParamSpec('fraction', 0.05, 0.35, 0.18, 0.03,
-              description='fraction of energy in the backscatter halo'),
-    ParamSpec('gain', 0.8, 1.2, 1.0, 0.05,
-              description='global dose-calibration factor'),
-    ParamSpec('dx', -4, 4, 2, 1, integer=True, unit='px',
-              description='beam drift along x (1 px = 0.5 nm)'),
-    ParamSpec('dy', -4, 4, -1, 1, integer=True, unit='px',
-              description='beam drift along y (1 px = 0.5 nm)'),
-    ParamSpec('contrast', 8.0, 20.0, 12.0, 2.0,
-              description='resist contrast: slope of the soft development sigmoid'),
+PROCESS_SPECS = (
+    ParamSpec('core', 0.5, 2.0, 1.1, 0.15, unit='nm', description='forward-scatter Gaussian sigma'),
+    ParamSpec('halo', 8.0, 22.0, 13.0, 1.5, unit='nm', description='backscatter Gaussian sigma'),
+    ParamSpec('fraction', 0.05, 0.35, 0.18, 0.03, description='fraction of energy in the halo'),
+    ParamSpec('gain', 0.8, 1.2, 1.0, 0.05, description='global dose-calibration factor'),
+    ParamSpec('dx', -4, 4, 2, 1, integer=True, unit='px', description='beam drift along x'),
+    ParamSpec('dy', -4, 4, -1, 1, integer=True, unit='px', description='beam drift along y'),
+    ParamSpec('contrast', 8.0, 20.0, 12.0, 2.0, description='slope of the soft development sigmoid'),
 )
-PARAM_NAMES = tuple(s.name for s in PARAM_SPECS)
-SPEC_BY_NAME = {s.name: s for s in PARAM_SPECS}
-CONTRAST_RANGE = (SPEC_BY_NAME['contrast'].low, SPEC_BY_NAME['contrast'].high)
+PROCESS_NAMES = tuple(s.name for s in PROCESS_SPECS)
+SPEC_BY_NAME = {s.name: s for s in PROCESS_SPECS}
+PROCESS_LOW = np.array([s.low for s in PROCESS_SPECS])
+PROCESS_HIGH = np.array([s.high for s in PROCESS_SPECS])
+NOMINAL_PROCESS = np.array([s.nominal for s in PROCESS_SPECS])
+NOMINAL_DOSE = 1.6          # uniform dose level used in the challenge notebook
+
+# Parameters of the random dose-map generator (used for data and the BO start).
+GENERATOR_SPECS = (
+    ParamSpec('base', 0.5, DOSE_CAP, 1.6, 0.0, description='mean dose level'),
+    ParamSpec('mix', 0.0, 1.0, 0.0, 0.0, description='share of the random per-pixel field'),
+    ParamSpec('smooth', 0.0, 4.0, 0.0, 0.0, unit='px', description='correlation length of the field'),
+)
 
 
-def matrix_to_dict(full):
-    """(n, len(PARAM_NAMES)) array -> {name: (n,) array} for the simulator."""
-    full = np.atleast_2d(full)
-    return {name: full[:, i] for i, name in enumerate(PARAM_NAMES)}
+# ----------------------------------------------------------------------------
+# Process parameters
+# ----------------------------------------------------------------------------
+def process_dict(process):
+    """(n, 7) array -> {name: (n,) array} for the simulator."""
+    process = np.atleast_2d(process)
+    return {name: process[:, i] for i, name in enumerate(PROCESS_NAMES)}
 
 
-def clip_full(full):
-    """Clip a full parameter matrix to the bounds and round integer columns."""
-    full = np.array(full, dtype=float, copy=True)
-    for i, s in enumerate(PARAM_SPECS):
-        col = np.clip(full[..., i], s.low, s.high)
-        full[..., i] = np.round(col) if s.integer else col
-    return full
-
-
-def sample_full(n, rng):
-    """Uniform random samples of ALL parameters inside the bounds (for training data)."""
-    cols = []
-    for s in PARAM_SPECS:
+def clip_process(process):
+    """Clip process vectors to the bounds and round the integer drifts."""
+    process = np.clip(np.array(process, dtype=float, copy=True), PROCESS_LOW, PROCESS_HIGH)
+    for i, s in enumerate(PROCESS_SPECS):
         if s.integer:
-            cols.append(rng.integers(int(s.low), int(s.high) + 1, size=n).astype(float))
-        else:
-            cols.append(rng.uniform(s.low, s.high, size=n))
+            process[..., i] = np.round(process[..., i])
+    return process
+
+
+def sample_process(n, rng):
+    """Uniform random process vectors inside the bounds (for training data)."""
+    cols = [rng.integers(int(s.low), int(s.high) + 1, size=n).astype(float) if s.integer
+            else rng.uniform(s.low, s.high, size=n) for s in PROCESS_SPECS]
     return np.stack(cols, axis=1)
 
 
 def process_variation_offsets(n_samples, rng, scale=1.0):
-    """Antithetic random offsets (n_samples, n_params) used to perturb a setpoint.
+    """Antithetic random offsets (n_samples, 7) used to perturb a process setpoint.
 
-    Row 0 is all zeros, so the nominal setpoint itself is always one of the
-    samples. The remaining rows come in +/- pairs (antithetic sampling): every
-    random offset is followed by its exact negative. This makes the variation
-    symmetric about the setpoint, so the optimiser cannot "exploit" a lopsided
-    random draw (e.g. more +1 than -1 px drifts) by shifting the setpoint.
-    Continuous parameters draw from uniform(-tol, tol) * scale; integer
-    parameters draw an integer in [-round(tol*scale), +round(tol*scale)].
-    Use an odd n_samples; an even one leaves one extra zero row.
+    Row 0 is all zeros (the setpoint itself); the other rows come in +/-
+    pairs, which keeps the variation symmetric about the setpoint. Continuous
+    parameters draw from uniform(-tol, tol) * scale, integer ones an integer in
+    [-round(tol*scale), +round(tol*scale)]. Use an odd n_samples.
     """
     n_pairs = (n_samples - 1) // 2
-    draws = np.zeros((n_pairs, len(PARAM_SPECS)))
-    for i, s in enumerate(PARAM_SPECS):
+    draws = np.zeros((n_pairs, len(PROCESS_SPECS)))
+    for i, s in enumerate(PROCESS_SPECS):
         half = s.tolerance * scale
         if half <= 0:
             continue
@@ -111,79 +110,97 @@ def process_variation_offsets(n_samples, rng, scale=1.0):
             draws[:, i] = rng.integers(-k, k + 1, size=n_pairs)
         else:
             draws[:, i] = rng.uniform(-half, half, size=n_pairs)
-    offsets = np.zeros((n_samples, len(PARAM_SPECS)))
+    offsets = np.zeros((n_samples, len(PROCESS_SPECS)))
     offsets[1:1 + 2 * n_pairs:2] = draws
     offsets[2:2 + 2 * n_pairs:2] = -draws
     return offsets
 
 
-class DesignSpace:
-    """Maps between the BO unit hypercube [0, 1]^d and physical parameters.
+class ProcessSpace:
+    """Unit-cube <-> physical mapping of the process parameters for BO.
 
-    Parameters listed in `fixed` are held constant and are not optimised.
-    Integer parameters use equal-width bins in the unit cube, so every level
-    has the same probability under uniform sampling (plain rounding would
-    halve the probability of the end levels).
+    Parameters in `fixed` are held constant. Integer drifts use equal-width
+    bins in the unit cube, so every level is equally likely under sampling.
     """
 
     def __init__(self, fixed=None):
-        fixed = dict(fixed or {})
-        unknown = set(fixed) - set(PARAM_NAMES)
+        fixed = {k: float(v) for k, v in (fixed or {}).items()}
+        unknown = set(fixed) - set(PROCESS_NAMES)
         if unknown:
             raise ValueError(f'Unknown parameter(s) to fix: {sorted(unknown)}')
         for name, value in fixed.items():
             s = SPEC_BY_NAME[name]
             if not s.low <= value <= s.high:
                 raise ValueError(f'{name}={value} outside bounds [{s.low}, {s.high}]')
-        self.fixed = {k: float(v) for k, v in fixed.items()}
-        self.free_specs = [s for s in PARAM_SPECS if s.name not in self.fixed]
-        if not self.free_specs:
-            raise ValueError('All parameters are fixed: nothing to optimise')
+        self.fixed = fixed
+        self.free_specs = [s for s in PROCESS_SPECS if s.name not in fixed]
         self.names = [s.name for s in self.free_specs]
         self.dim = len(self.free_specs)
 
-    # -- unit cube <-> physical --------------------------------------------
     def from_unit(self, u):
-        """(n, dim) unit-cube points -> (n, dim) physical values of the free parameters."""
+        """(n, dim) unit-cube points -> (n, 7) full process vectors."""
         u = np.clip(np.atleast_2d(u), 0.0, 1.0)
-        x = np.empty_like(u, dtype=float)
-        for j, s in enumerate(self.free_specs):
-            if s.integer:
-                level = np.minimum(np.floor(u[:, j] * s.n_levels), s.n_levels - 1)
-                x[:, j] = s.low + level
-            else:
-                x[:, j] = s.low + u[:, j] * (s.high - s.low)
-        return x
-
-    def to_unit(self, x):
-        """Inverse of from_unit (integers map to the centre of their bin)."""
-        x = np.atleast_2d(x)
-        u = np.empty_like(x, dtype=float)
-        for j, s in enumerate(self.free_specs):
-            if s.integer:
-                u[:, j] = (np.round(x[:, j]) - s.low + 0.5) / s.n_levels
-            else:
-                u[:, j] = (x[:, j] - s.low) / (s.high - s.low)
-        return u
-
-    def snap(self, u):
-        """Project unit-cube points onto admissible values (integer bin centres)."""
-        return self.to_unit(self.from_unit(u))
-
-    # -- assembling full parameter sets ------------------------------------
-    def to_full(self, x):
-        """(n, dim) free values -> (n, n_params) matrix incl. fixed parameters."""
-        x = np.atleast_2d(x)
-        full = np.empty((x.shape[0], len(PARAM_SPECS)))
-        for i, s in enumerate(PARAM_SPECS):
-            full[:, i] = self.fixed[s.name] if s.name in self.fixed else x[:, self.names.index(s.name)]
+        full = np.tile(NOMINAL_PROCESS, (len(u), 1)).astype(float)
+        for i, s in enumerate(PROCESS_SPECS):
+            if s.name in self.fixed:
+                full[:, i] = self.fixed[s.name]
+                continue
+            col = u[:, self.names.index(s.name)]
+            full[:, i] = (s.low + np.minimum(np.floor(col * s.n_levels), s.n_levels - 1)
+                          if s.integer else s.low + col * (s.high - s.low))
         return full
 
-    def to_dict(self, x_row):
-        """One free-parameter vector -> readable {name: value} incl. fixed ones."""
-        full = self.to_full(x_row)[0]
-        return {s.name: (int(v) if s.integer else float(v)) for s, v in zip(PARAM_SPECS, full)}
+    def to_unit(self, full):
+        """(n, 7) process vectors -> (n, dim) unit-cube points (integers at bin centres)."""
+        full = np.atleast_2d(full)
+        u = np.empty((len(full), self.dim))
+        for j, s in enumerate(self.free_specs):
+            v = full[:, PROCESS_NAMES.index(s.name)]
+            u[:, j] = ((np.round(v) - s.low + 0.5) / s.n_levels if s.integer
+                       else (v - s.low) / (s.high - s.low))
+        return np.clip(u, 0, 1)
 
-    def nominal_free(self):
-        """Notebook values of the free parameters, shape (1, dim)."""
-        return np.array([[s.nominal for s in self.free_specs]], dtype=float)
+    def snap(self, full):
+        """Project process vectors onto admissible values (bounds, integer drifts, fixed values)."""
+        return self.from_unit(self.to_unit(full))
+
+    def to_dict(self, full_row):
+        return {s.name: (int(round(v)) if s.integer else float(v)) for s, v in zip(PROCESS_SPECS, full_row)}
+
+
+# ----------------------------------------------------------------------------
+# Dose maps
+# ----------------------------------------------------------------------------
+def random_dose_map(target, rng, base, mix, smooth):
+    """Fill the target's 1-pixels with doses in [0, DOSE_CAP] (see module docstring)."""
+    field = rng.uniform(0.0, DOSE_CAP, size=target.shape)
+    if smooth >= 0.3:
+        field = gaussian_filter(field, smooth, mode='reflect')
+        inside = field[target > 0]
+        if inside.size and inside.max() > inside.min():
+            field = (field - inside.min()) / (inside.max() - inside.min()) * DOSE_CAP
+    dose = (1.0 - mix) * base + mix * field
+    return np.clip(dose, 0.0, DOSE_CAP) * (target > 0)
+
+
+def generator_from_unit(u):
+    """(n, 3) unit-cube points -> (n, 3) generator parameters (base, mix, smooth)."""
+    lo = np.array([s.low for s in GENERATOR_SPECS])
+    hi = np.array([s.high for s in GENERATOR_SPECS])
+    return lo + np.clip(np.atleast_2d(u), 0, 1) * (hi - lo)
+
+
+def sample_generator(n, rng):
+    """Random generator parameters for training data.
+
+    A quarter of the samples are uniform maps (mix = 0), a quarter are fully
+    random per-pixel fills (mix = 1, no smoothing) and the rest are mixtures
+    with random smoothing, so the U-Net sees uniform, noisy and structured maps.
+    """
+    gen = generator_from_unit(rng.uniform(size=(n, 3)))
+    kind = rng.uniform(size=n)
+    gen[kind < 0.25, 1] = 0.0
+    full_random = (kind >= 0.25) & (kind < 0.5)
+    gen[full_random, 1] = 1.0
+    gen[full_random, 2] = 0.0
+    return gen

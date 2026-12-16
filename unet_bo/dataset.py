@@ -1,19 +1,21 @@
-"""Synthetic training data: (RGB exposure + contrast) -> soft developed map.
+"""Synthetic training data: (non-uniform dose map, process parameters) -> soft developed map.
 
 Each sample:
   1. a random target layout from twinlitho_sim.geometry (family, seed),
-  2. random dose level + process parameters (including contrast) drawn
-     uniformly over the design bounds (design_space.PARAM_SPECS),
-  3. exposure = TwinLitho forward model of the uniform dose map dose * target,
-  4. label = soft developed map expit(contrast * (exposure - 1)) in [0, 1].
-     The hard mask (exposure >= 1, i.e. soft >= 0.5) is stored as well.
+  2. a random NON-UNIFORM dose map: the target's pixels are filled with doses
+     in [0, 4] (design_space.random_dose_map; uniform, fully random and
+     smoothed fills are all included),
+  3. random process parameters drawn uniformly over their bounds,
+  4. exposure from the TwinLitho forward model and the label, the soft
+     developed map expit(contrast * (exposure - 1)). The hard mask
+     (exposure >= 1) is stored as well.
+
+The U-Net sees the dose map (as RGB) and the process parameters, so it has to
+learn the whole process: electron scattering, drift, gain and development.
 
 Splits use disjoint geometry seeds. 'train', 'val' and 'test' contain lines,
 dots and rings; 'unseen' contains only bowties, a family never seen in
-training, to test generalisation.
-
-Generated splits are cached in DATA_DIR as .npz files. A cache whose
-parameter list differs from design_space.PARAM_NAMES is regenerated.
+training. Generated splits are cached in DATA_DIR as .npz files.
 """
 import numpy as np
 import torch
@@ -21,12 +23,13 @@ from torch.utils.data import Dataset
 
 from config import (DATA_DIR, PITCH, RANDOM_SEED, SIZE, SPLIT_SEED_OFFSET,
                     TRAIN_FAMILIES, UNSEEN_FAMILY)
-from design_space import PARAM_NAMES, matrix_to_dict, sample_full
-from encoding import make_unet_input
+from design_space import (PROCESS_NAMES, process_dict, random_dose_map, sample_generator,
+                          sample_process)
 from physics import BatchSimulator
 from twinlitho_sim import geometry
 
-CONTRAST_COL = PARAM_NAMES.index('contrast')
+DATA_FORMAT = 'nonuniform-v1'
+CONTRAST_COL = PROCESS_NAMES.index('contrast')
 
 
 def generate_split(split, n, simulator=None):
@@ -38,19 +41,23 @@ def generate_split(split, n, simulator=None):
     geometry_seeds = offset + np.arange(n)
     targets = np.stack([geometry(f, int(s), SIZE, PITCH) for f, s in zip(families, geometry_seeds)])
 
-    rng = np.random.default_rng(RANDOM_SEED + offset)      # parameter draws, per split
-    params = sample_full(n, rng)
-    exposure = simulator.exposure(targets, matrix_to_dict(params))
-    soft = simulator.develop_soft(exposure, params[:, CONTRAST_COL])
-    mask = simulator.develop(exposure)                      # threshold in float64
+    rng = np.random.default_rng(RANDOM_SEED + offset)
+    generator = sample_generator(n, rng)                    # (n, 3) base, mix, smooth
+    doses = np.stack([random_dose_map(t, rng, *g) for t, g in zip(targets, generator)])
+    process = sample_process(n, rng)                         # (n, 7)
+    exposure = simulator.exposure(doses, process_dict(process))
+    soft = simulator.develop_soft(exposure, process[:, CONTRAST_COL])
+    mask = simulator.develop(exposure)
 
     return {
-        'exposure': exposure.float().cpu().numpy(),         # (n, H, W) float32
-        'soft': soft.float().cpu().numpy(),                 # (n, H, W) float32 in [0, 1]
-        'mask': mask.cpu().numpy().astype(np.uint8),        # (n, H, W) {0, 1}
-        'target': targets.astype(np.uint8),                 # (n, H, W) {0, 1}
-        'params': params,                                   # (n, n_params)
-        'param_names': np.array(PARAM_NAMES),
+        'format': np.array(DATA_FORMAT),
+        'dose': doses.astype(np.float32),                   # (n, H, W) in [0, 4]
+        'process': process,                                  # (n, 7) physical units
+        'generator': generator,                              # (n, 3) base, mix, smooth
+        'exposure': exposure.float().cpu().numpy(),         # (n, H, W), for plots
+        'soft': soft.float().cpu().numpy(),                 # (n, H, W) label in [0, 1]
+        'mask': mask.cpu().numpy().astype(np.uint8),        # (n, H, W) hard pattern
+        'target': targets.astype(np.uint8),
         'families': np.array(families),
         'geometry_seeds': geometry_seeds,
     }
@@ -62,7 +69,7 @@ def load_or_generate(split, n, regenerate=False):
     if path.exists() and not regenerate:
         with np.load(path) as f:
             data = {k: f[k] for k in f.files}
-        if tuple(data['param_names']) == PARAM_NAMES and 'soft' in data:
+        if str(data.get('format', '')) == DATA_FORMAT:
             return data
         print(f'Cached {path.name} has an outdated format; regenerating')
     print(f'Generating {n} {split} samples -> {path}')
@@ -73,22 +80,20 @@ def load_or_generate(split, n, regenerate=False):
 
 
 class LithoDataset(Dataset):
-    """Torch dataset returning (input (4, H, W), soft label (1, H, W), index).
+    """Torch dataset returning (dose (H, W), process (7,), soft label (1, H, W), index).
 
-    Inputs are encoded once up front (about 600 MB for 6000 samples), so
-    iterating is just tensor indexing.
+    The 10-channel U-Net input is built on the GPU inside the model
+    (unet.DoseProcessUNet), so the dataset stays small.
     """
 
     def __init__(self, data):
         self.data = data
-        exposure = torch.from_numpy(data['exposure'])
-        contrast = data['params'][:, CONTRAST_COL]
-        self.inputs = torch.cat([make_unet_input(e, c) for e, c in
-                                 zip(exposure.split(1024), np.array_split(contrast, range(1024, len(contrast), 1024)))])
+        self.dose = torch.from_numpy(data['dose'])
+        self.process = torch.from_numpy(data['process']).float()
         self.labels = torch.from_numpy(data['soft']).unsqueeze(1)
 
     def __len__(self):
         return len(self.labels)
 
     def __getitem__(self, i):
-        return self.inputs[i], self.labels[i], i
+        return self.dose[i], self.process[i], self.labels[i], i

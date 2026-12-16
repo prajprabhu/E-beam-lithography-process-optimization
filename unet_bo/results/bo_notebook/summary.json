@@ -2,9 +2,12 @@
   "settings": {
     "checkpoint": "/mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/checkpoints/unet_best.pth",
     "fixed": {},
-    "n_init": 8,
+    "n_init": 16,
     "n_iter": 40,
-    "n_candidates": 512,
+    "n_candidates": 256,
+    "n_refine": 8,
+    "refine_steps": 60,
+    "refine_lr": 0.05,
     "n_samples": 17,
     "tolerance_scale": 1.0,
     "xi": 0.01,
@@ -14,24 +17,30 @@
   "cases": {
     "lines": {
       "geometry_seed": 2026,
-      "best_params": {
-        "dose": 2.1795131753257255,
+      "best_process": {
         "core": 0.5,
-        "halo": 19.755904942121102,
-        "fraction": 0.05,
-        "gain": 1.0729626876867553,
+        "halo": 14.566978454589844,
+        "fraction": 0.05000000074505806,
+        "gain": 0.800000011920929,
         "dx": 0,
         "dy": 0,
         "contrast": 20.0
       },
-      "best_evaluation": 48,
-      "robust_softIoU_mean": 0.7774907648563385,
-      "robust_softIoU_std": 0.16901345551013947,
+      "dose_on_target": {
+        "mean": 2.8789857288229515,
+        "std": 0.5454824377954968,
+        "min": 1.410538911819458,
+        "max": 4.0
+      },
+      "best_evaluation": 18,
+      "picked_by_gradient": true,
+      "robust_softIoU_mean": 0.7780502438545227,
+      "robust_softIoU_std": 0.1698906570672989,
       "digital_twin_best": {
         "IoU": 1.0,
         "Dice": 1.0,
         "edge_nm": 0.0,
-        "soft_IoU": 0.9975283405956792
+        "soft_IoU": 0.9992133785290522
       },
       "digital_twin_nominal": {
         "IoU": 0.11360448807854137,
@@ -39,29 +48,35 @@
         "edge_nm": 1.7945078901544653,
         "soft_IoU": 0.1349590288741909
       },
-      "unet_vs_twin_softIoU": 0.9934821829247709,
-      "runtime_s": 402.5986879779957
+      "unet_vs_twin_softIoU": 0.9956352329156796,
+      "runtime_s": 321.7282715960173
     },
     "dots": {
       "geometry_seed": 2026,
-      "best_params": {
-        "dose": 3.21562221396082,
+      "best_process": {
         "core": 0.5,
-        "halo": 12.190232852428048,
-        "fraction": 0.07383098352935574,
-        "gain": 0.8489281715626035,
+        "halo": 11.833858489990234,
+        "fraction": 0.06720778346061707,
+        "gain": 0.9104217290878296,
         "dx": 0,
         "dy": 0,
         "contrast": 20.0
       },
-      "best_evaluation": 35,
-      "robust_softIoU_mean": 0.6369191110134125,
-      "robust_softIoU_std": 0.16759663820266724,
+      "dose_on_target": {
+        "mean": 3.185225786253349,
+        "std": 0.7430576005985379,
+        "min": 0.5426636338233948,
+        "max": 4.0
+      },
+      "best_evaluation": 30,
+      "picked_by_gradient": true,
+      "robust_softIoU_mean": 0.6347652673721313,
+      "robust_softIoU_std": 0.16591200232505798,
       "digital_twin_best": {
-        "IoU": 0.9979423868312757,
-        "Dice": 0.9989701338825953,
-        "edge_nm": 0.0015873015873015873,
-        "soft_IoU": 0.9755225587448039
+        "IoU": 0.9938398357289527,
+        "Dice": 0.9969104016477858,
+        "edge_nm": 0.004761904761904762,
+        "soft_IoU": 0.9701359703171767
       },
       "digital_twin_nominal": {
         "IoU": 0.0,
@@ -69,29 +84,35 @@
         "edge_nm": NaN,
         "soft_IoU": 0.003243343268547557
       },
-      "unet_vs_twin_softIoU": 0.9770610287064851,
-      "runtime_s": 153.5026042710233
+      "unet_vs_twin_softIoU": 0.9595192876152691,
+      "runtime_s": 330.87942380300956
     },
     "rings": {
       "geometry_seed": 2026,
-      "best_params": {
-        "dose": 2.9045554088027727,
+      "best_process": {
         "core": 0.5,
-        "halo": 12.517298427778341,
-        "fraction": 0.05,
-        "gain": 0.8,
+        "halo": 12.657405853271484,
+        "fraction": 0.0882653146982193,
+        "gain": 0.8726793527603149,
         "dx": 0,
         "dy": 0,
         "contrast": 20.0
       },
-      "best_evaluation": 48,
-      "robust_softIoU_mean": 0.7023755013942719,
-      "robust_softIoU_std": 0.11372671276330948,
+      "dose_on_target": {
+        "mean": 2.9248640581956287,
+        "std": 0.7597861151825245,
+        "min": 0.43997180461883545,
+        "max": 4.0
+      },
+      "best_evaluation": 17,
+      "picked_by_gradient": true,
+      "robust_softIoU_mean": 0.7022669017314911,
+      "robust_softIoU_std": 0.11644850671291351,
       "digital_twin_best": {
-        "IoU": 0.9540365350618739,
-        "Dice": 0.9764776839565742,
-        "edge_nm": 0.04976937896192554,
-        "soft_IoU": 0.9371287592959144
+        "IoU": 0.9502633118782914,
+        "Dice": 0.9744974497449745,
+        "edge_nm": 0.05202196351981901,
+        "soft_IoU": 0.9396896922409087
       },
       "digital_twin_nominal": {
         "IoU": 0.0,
@@ -99,29 +120,35 @@
         "edge_nm": NaN,
         "soft_IoU": 0.06230796535702455
       },
-      "unet_vs_twin_softIoU": 0.9687690654999268,
-      "runtime_s": 106.58624107000651
+      "unet_vs_twin_softIoU": 0.943133264562907,
+      "runtime_s": 321.3761024730047
     },
     "bowtie": {
       "geometry_seed": 2026,
-      "best_params": {
-        "dose": 2.887478258758354,
+      "best_process": {
         "core": 0.5,
-        "halo": 21.564463251618193,
-        "fraction": 0.08447585950072542,
-        "gain": 0.8,
+        "halo": 11.656988143920898,
+        "fraction": 0.13511133193969727,
+        "gain": 0.8710616827011108,
         "dx": 0,
         "dy": 0,
         "contrast": 20.0
       },
-      "best_evaluation": 44,
-      "robust_softIoU_mean": 0.8826663792133331,
-      "robust_softIoU_std": 0.053670961409807205,
+      "dose_on_target": {
+        "mean": 2.6801286007018787,
+        "std": 0.5524824616314556,
+        "min": 0.37374067306518555,
+        "max": 4.0
+      },
+      "best_evaluation": 17,
+      "picked_by_gradient": true,
+      "robust_softIoU_mean": 0.8825141936540604,
+      "robust_softIoU_std": 0.053450532257556915,
       "digital_twin_best": {
-        "IoU": 0.9953863898500577,
-        "Dice": 0.9976878612716763,
-        "edge_nm": 0.006172839506172839,
-        "soft_IoU": 0.9905288491310811
+        "IoU": 0.9953970080552359,
+        "Dice": 0.9976931949250288,
+        "edge_nm": 0.009297839506172838,
+        "soft_IoU": 0.9891805340817793
       },
       "digital_twin_nominal": {
         "IoU": 0.6503340757238307,
@@ -129,8 +156,8 @@
         "edge_nm": 0.9713255804693294,
         "soft_IoU": 0.6235750875819278
       },
-      "unet_vs_twin_softIoU": 0.9897950182898941,
-      "runtime_s": 105.85107393198996
+      "unet_vs_twin_softIoU": 0.9834141022518842,
+      "runtime_s": 323.6325195909885
     }
   }
 }

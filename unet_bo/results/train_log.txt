@@ -1,0 +1,50 @@
+Device: cuda
+Generating 12000 train samples -> /mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/data/train_12000.npz
+Cached val_1000.npz has an outdated format; regenerating
+Generating 1000 val samples -> /mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/data/val_1000.npz
+Train 12000 | val 1000 samples; mean developed fraction 0.103
+U-Net parameters: 31,035,777
+Epoch   1/40 | train loss 0.4968 | val loss 0.3265 | val     soft IoU 0.1029 | empty FP 0.0% | MAE 0.1605 | hard IoU 0.3440 | pixel acc 0.89320 | 12.4 s  *saved*
+Epoch   2/40 | train loss 0.1978 | val loss 0.1531 | val     soft IoU 0.3745 | empty FP 0.0% | MAE 0.0759 | hard IoU 0.5443 | pixel acc 0.93912 | 11.2 s  *saved*
+Epoch   3/40 | train loss 0.1076 | val loss 0.0835 | val     soft IoU 0.6523 | empty FP 6.4% | MAE 0.0300 | hard IoU 0.7328 | pixel acc 0.97568 | 11.3 s  *saved*
+Epoch   4/40 | train loss 0.0794 | val loss 0.0752 | val     soft IoU 0.7019 | empty FP 2.6% | MAE 0.0251 | hard IoU 0.7694 | pixel acc 0.97953 | 11.2 s  *saved*
+Epoch   5/40 | train loss 0.0681 | val loss 0.0783 | val     soft IoU 0.7002 | empty FP 20.6% | MAE 0.0289 | hard IoU 0.7239 | pixel acc 0.97499 | 10.4 s
+Epoch   6/40 | train loss 0.0644 | val loss 0.0624 | val     soft IoU 0.8214 | empty FP 5.2% | MAE 0.0133 | hard IoU 0.8404 | pixel acc 0.98813 | 11.2 s  *saved*
+Epoch   7/40 | train loss 0.0599 | val loss 0.0607 | val     soft IoU 0.8354 | empty FP 4.4% | MAE 0.0121 | hard IoU 0.8520 | pixel acc 0.98883 | 11.1 s  *saved*
+Epoch   8/40 | train loss 0.0584 | val loss 0.0585 | val     soft IoU 0.8600 | empty FP 6.4% | MAE 0.0100 | hard IoU 0.8668 | pixel acc 0.99085 | 11.1 s  *saved*
+Epoch   9/40 | train loss 0.0580 | val loss 0.0577 | val     soft IoU 0.8739 | empty FP 1.7% | MAE 0.0091 | hard IoU 0.8912 | pixel acc 0.99183 | 11.2 s  *saved*
+Epoch  10/40 | train loss 0.0568 | val loss 0.0572 | val     soft IoU 0.8793 | empty FP 5.5% | MAE 0.0086 | hard IoU 0.8856 | pixel acc 0.99245 | 11.2 s  *saved*
+Epoch  11/40 | train loss 0.0563 | val loss 0.0568 | val     soft IoU 0.8818 | empty FP 4.1% | MAE 0.0083 | hard IoU 0.8863 | pixel acc 0.99254 | 11.1 s  *saved*
+Epoch  12/40 | train loss 0.0556 | val loss 0.0577 | val     soft IoU 0.8725 | empty FP 1.7% | MAE 0.0091 | hard IoU 0.8884 | pixel acc 0.99158 | 10.5 s
+Epoch  13/40 | train loss 0.0557 | val loss 0.0559 | val     soft IoU 0.8997 | empty FP 1.7% | MAE 0.0069 | hard IoU 0.9087 | pixel acc 0.99361 | 11.0 s  *saved*
+Epoch  14/40 | train loss 0.0551 | val loss 0.0568 | val     soft IoU 0.8779 | empty FP 0.6% | MAE 0.0085 | hard IoU 0.8847 | pixel acc 0.99205 | 10.4 s
+Epoch  15/40 | train loss 0.0549 | val loss 0.0564 | val     soft IoU 0.8779 | empty FP 6.4% | MAE 0.0081 | hard IoU 0.8817 | pixel acc 0.99258 | 10.4 s
+Epoch  16/40 | train loss 0.0547 | val loss 0.0567 | val     soft IoU 0.8817 | empty FP 1.2% | MAE 0.0080 | hard IoU 0.8956 | pixel acc 0.99242 | 10.7 s
+Epoch  17/40 | train loss 0.0543 | val loss 0.0552 | val     soft IoU 0.9100 | empty FP 1.2% | MAE 0.0059 | hard IoU 0.9152 | pixel acc 0.99439 | 11.3 s  *saved*
+Epoch  18/40 | train loss 0.0540 | val loss 0.0551 | val     soft IoU 0.9161 | empty FP 1.7% | MAE 0.0058 | hard IoU 0.9223 | pixel acc 0.99459 | 11.5 s  *saved*
+Epoch  19/40 | train loss 0.0540 | val loss 0.0551 | val     soft IoU 0.9138 | empty FP 2.0% | MAE 0.0059 | hard IoU 0.9213 | pixel acc 0.99449 | 10.9 s
+Epoch  20/40 | train loss 0.0541 | val loss 0.0554 | val     soft IoU 0.9030 | empty FP 0.9% | MAE 0.0064 | hard IoU 0.9079 | pixel acc 0.99392 | 10.3 s
+Epoch  21/40 | train loss 0.0537 | val loss 0.0551 | val     soft IoU 0.9146 | empty FP 1.7% | MAE 0.0058 | hard IoU 0.9214 | pixel acc 0.99442 | 10.4 s
+Epoch  22/40 | train loss 0.0538 | val loss 0.0548 | val     soft IoU 0.9203 | empty FP 0.9% | MAE 0.0054 | hard IoU 0.9240 | pixel acc 0.99488 | 11.1 s  *saved*
+Epoch  23/40 | train loss 0.0534 | val loss 0.0546 | val     soft IoU 0.9246 | empty FP 1.7% | MAE 0.0052 | hard IoU 0.9278 | pixel acc 0.99513 | 11.2 s  *saved*
+Epoch  24/40 | train loss 0.0533 | val loss 0.0547 | val     soft IoU 0.9243 | empty FP 1.5% | MAE 0.0053 | hard IoU 0.9294 | pixel acc 0.99496 | 10.5 s
+Epoch  25/40 | train loss 0.0532 | val loss 0.0549 | val     soft IoU 0.9137 | empty FP 2.6% | MAE 0.0059 | hard IoU 0.9188 | pixel acc 0.99439 | 10.4 s
+Epoch  26/40 | train loss 0.0532 | val loss 0.0544 | val     soft IoU 0.9294 | empty FP 1.5% | MAE 0.0047 | hard IoU 0.9317 | pixel acc 0.99552 | 11.2 s  *saved*
+Epoch  27/40 | train loss 0.0530 | val loss 0.0543 | val     soft IoU 0.9321 | empty FP 2.0% | MAE 0.0046 | hard IoU 0.9349 | pixel acc 0.99562 | 11.2 s  *saved*
+Epoch  28/40 | train loss 0.0530 | val loss 0.0544 | val     soft IoU 0.9293 | empty FP 1.5% | MAE 0.0049 | hard IoU 0.9331 | pixel acc 0.99533 | 10.3 s
+Epoch  29/40 | train loss 0.0529 | val loss 0.0543 | val     soft IoU 0.9320 | empty FP 1.2% | MAE 0.0046 | hard IoU 0.9363 | pixel acc 0.99556 | 11.1 s  *saved*
+Epoch  30/40 | train loss 0.0528 | val loss 0.0543 | val     soft IoU 0.9340 | empty FP 1.5% | MAE 0.0045 | hard IoU 0.9391 | pixel acc 0.99572 | 11.2 s  *saved*
+Epoch  31/40 | train loss 0.0528 | val loss 0.0542 | val     soft IoU 0.9362 | empty FP 1.2% | MAE 0.0043 | hard IoU 0.9405 | pixel acc 0.99594 | 11.2 s  *saved*
+Epoch  32/40 | train loss 0.0527 | val loss 0.0542 | val     soft IoU 0.9365 | empty FP 1.5% | MAE 0.0043 | hard IoU 0.9409 | pixel acc 0.99591 | 11.4 s  *saved*
+Epoch  33/40 | train loss 0.0527 | val loss 0.0542 | val     soft IoU 0.9375 | empty FP 1.7% | MAE 0.0043 | hard IoU 0.9411 | pixel acc 0.99594 | 10.5 s
+Epoch  34/40 | train loss 0.0526 | val loss 0.0541 | val     soft IoU 0.9379 | empty FP 1.5% | MAE 0.0042 | hard IoU 0.9429 | pixel acc 0.99597 | 11.3 s  *saved*
+Epoch  35/40 | train loss 0.0526 | val loss 0.0541 | val     soft IoU 0.9381 | empty FP 1.2% | MAE 0.0042 | hard IoU 0.9431 | pixel acc 0.99598 | 11.4 s  *saved*
+Epoch  36/40 | train loss 0.0526 | val loss 0.0541 | val     soft IoU 0.9380 | empty FP 0.9% | MAE 0.0042 | hard IoU 0.9418 | pixel acc 0.99596 | 11.2 s  *saved*
+Epoch  37/40 | train loss 0.0526 | val loss 0.0541 | val     soft IoU 0.9387 | empty FP 1.2% | MAE 0.0042 | hard IoU 0.9426 | pixel acc 0.99603 | 11.1 s  *saved*
+Epoch  38/40 | train loss 0.0526 | val loss 0.0541 | val     soft IoU 0.9390 | empty FP 0.9% | MAE 0.0042 | hard IoU 0.9447 | pixel acc 0.99605 | 11.2 s  *saved*
+Epoch  39/40 | train loss 0.0526 | val loss 0.0541 | val     soft IoU 0.9391 | empty FP 1.2% | MAE 0.0042 | hard IoU 0.9451 | pixel acc 0.99608 | 11.1 s  *saved*
+Epoch  40/40 | train loss 0.0526 | val loss 0.0541 | val     soft IoU 0.9392 | empty FP 0.9% | MAE 0.0042 | hard IoU 0.9458 | pixel acc 0.99607 | 10.3 s
+Best validation loss 0.0541; checkpoint /mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/checkpoints/unet_best.pth
+test    soft IoU 0.9368 | empty FP 2.1% | MAE 0.0040 | hard IoU 0.9376 | pixel acc 0.99615
+unseen  soft IoU 0.9553 | empty FP 13.8% | MAE 0.0041 | hard IoU 0.9444 | pixel acc 0.99606
+Saved evaluation figures and metrics to /mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/results/unet_eval

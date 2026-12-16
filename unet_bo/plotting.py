@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from config import PITCH, SIZE
-from encoding import exposure_to_rgb_numpy
+from encoding import dose_to_rgb_numpy, exposure_to_rgb_numpy
 
 EXTENT = (0, SIZE * PITCH, 0, SIZE * PITCH)   # nm
 
@@ -37,13 +37,13 @@ def plot_training_curves(history, path):
     plt.close(fig)
 
 
-def plot_examples(exposures, truths, preds, ious, titles, path):
-    """Rows of: RGB exposure | physics soft map | U-Net soft map | |error|."""
-    n = len(exposures)
+def plot_examples(doses, truths, preds, ious, titles, path):
+    """Rows of: RGB dose map (U-Net input) | physics soft map | U-Net soft map | |error|."""
+    n = len(doses)
     fig, axes = plt.subplots(n, 4, figsize=(13, 3.4 * n), constrained_layout=True, squeeze=False)
-    for row, (e, m, p, iou, t) in enumerate(zip(exposures, truths, preds, ious, titles)):
-        axes[row, 0].imshow(exposure_to_rgb_numpy(e), extent=EXTENT, origin='lower')
-        axes[row, 0].set(title=f'Exposure (RGB)\n{t}', xlabel='x (nm)', ylabel='y (nm)')
+    for row, (d, m, p, iou, t) in enumerate(zip(doses, truths, preds, ious, titles)):
+        axes[row, 0].imshow(dose_to_rgb_numpy(d), extent=EXTENT, origin='lower', interpolation='nearest')
+        axes[row, 0].set(title=f'Dose map (RGB input)\n{t}', xlabel='x (nm)', ylabel='y (nm)')
         _show(axes[row, 1], m, 'Physics\nsoft developed map', 'gray')
         _show(axes[row, 2], p, f'U-Net soft map\nsoft IoU {iou:.3f}', 'gray')
         im = axes[row, 3].imshow(np.abs(p - m), extent=EXTENT, origin='lower', cmap='magma',
@@ -87,17 +87,20 @@ def plot_bo_convergence(history, path):
 
 
 def plot_bo_result(target, panels, path):
-    """Target followed by (exposure, mask) panels for named settings.
+    """Target followed by (dose map, exposure, developed) columns for named settings.
 
-    panels: list of dicts with keys title, exposure, developed (soft map), iou (soft IoU).
+    panels: list of dicts with keys title, dose, exposure, developed (soft map), iou (soft IoU).
     """
     n = len(panels)
-    fig, axes = plt.subplots(2, n + 1, figsize=(3.6 * (n + 1), 6.6), constrained_layout=True)
+    fig, axes = plt.subplots(3, n + 1, figsize=(3.4 * (n + 1), 9.6), constrained_layout=True)
     _show(axes[0, 0], target, 'Target mask', 'gray')
     axes[1, 0].axis('off')
+    axes[2, 0].axis('off')
     for j, p in enumerate(panels, start=1):
-        axes[0, j].imshow(exposure_to_rgb_numpy(p['exposure']), extent=EXTENT, origin='lower')
-        axes[0, j].set(title=f"{p['title']}\nexposure (RGB)", xlabel='x (nm)', ylabel='y (nm)')
-        _show(axes[1, j], p['developed'], f"{p['title']}\nsoft developed | soft IoU {p['iou']:.3f}", 'gray')
+        axes[0, j].imshow(dose_to_rgb_numpy(p['dose']), extent=EXTENT, origin='lower')
+        axes[0, j].set(title=f"{p['title']}\ndose map (0 to 4)", xlabel='x (nm)', ylabel='y (nm)')
+        axes[1, j].imshow(exposure_to_rgb_numpy(p['exposure']), extent=EXTENT, origin='lower')
+        axes[1, j].set(title='exposure (RGB)', xlabel='x (nm)', ylabel='y (nm)')
+        _show(axes[2, j], p['developed'], f"soft developed | soft IoU {p['iou']:.3f}", 'gray')
     fig.savefig(path, dpi=120)
     plt.close(fig)

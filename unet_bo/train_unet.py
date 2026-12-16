@@ -1,4 +1,4 @@
-"""Train the U-Net surrogate: (RGB exposure + contrast) -> soft developed map.
+"""Train the U-Net surrogate: (RGB dose map + process channels) -> soft developed map.
 
 Steps
   1. Generate (or load cached) train / val / test / unseen splits (dataset.py).
@@ -24,12 +24,12 @@ import plotting
 from config import (CHECKPOINT_DIR, DEFAULT_CHECKPOINT, DEFAULT_SPLIT_SIZES, RANDOM_SEED,
                     RESULTS_DIR, UNET_IN_CHANNELS, UNET_OUT_CHANNELS)
 from dataset import LithoDataset, load_or_generate
-from design_space import PARAM_SPECS
+from design_space import PROCESS_SPECS
 from encoding import encoding_spec
 from evaluate_unet import evaluate, run_evaluation, summarise
 from physics import default_device
 from seg_metrics import BCEDiceLoss
-from unet import UNet
+from unet import DoseProcessUNet
 
 
 def parse_args():
@@ -59,17 +59,18 @@ def train_one_epoch(model, loader, optimizer, scheduler, loss_fn, device):
     """One pass over the training data; returns the mean loss."""
     model.train()
     total = 0.0
-    for inputs, labels, _ in loader:
-        inputs, labels = inputs.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+    for dose, process, labels, _ in loader:
+        dose, process = dose.to(device, non_blocking=True), process.to(device, non_blocking=True)
+        labels = labels.to(device, non_blocking=True)
         optimizer.zero_grad(set_to_none=True)
         # bfloat16 has float32's range, so no GradScaler is needed.
         with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=device.type == 'cuda'):
-            logits = model(inputs)
+            logits = model(dose, process)
         loss = loss_fn(logits, labels)
         loss.backward()
         optimizer.step()
         scheduler.step()
-        total += loss.item() * len(inputs)
+        total += loss.item() * len(dose)
     return total / len(loader.dataset)
 
 
@@ -82,7 +83,7 @@ def save_checkpoint(path, model, epoch, val_metrics, args):
         'val_metrics': {k: v for k, v in val_metrics.items() if np.isscalar(v)},
         # The encoding must match at inference time (surrogate.py checks this).
         'encoding': encoding_spec(),
-        'param_specs': [s.__dict__ for s in PARAM_SPECS],
+        'process_specs': [s.__dict__ for s in PROCESS_SPECS],
         'train_args': vars(args),
     }, path)
 
@@ -103,7 +104,7 @@ def main():
           f'mean developed fraction {train_data["soft"].mean():.3f}')
 
     # ---- model, optimiser, loss --------------------------------------------
-    model = UNet(in_channels=UNET_IN_CHANNELS, num_classes=UNET_OUT_CHANNELS).to(device)
+    model = DoseProcessUNet(UNET_IN_CHANNELS, UNET_OUT_CHANNELS).to(device)
     print(f'U-Net parameters: {sum(p.numel() for p in model.parameters()):,}')
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.OneCycleLR(

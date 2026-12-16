@@ -1,5 +1,10 @@
-"""U-Net from UNET.ipynb, used with a 3-channel (RGB exposure) input and a
-1-channel output (logit of the hard developed mask).
+"""U-Net from UNET.ipynb, used as a surrogate of the full lithography process.
+
+Input (10 channels): the dose map as an RGB image plus one constant channel per
+process parameter (encoding.py). Output (1 channel): logit of the soft
+developed map. `DoseProcessUNet` wraps the encoding and the U-Net so that the
+model takes (dose map, process vector) directly and stays differentiable with
+respect to both.
 
 The architecture is unchanged from the notebook: four down-sampling stages
 (64-128-256-512), a 1024-channel bottleneck and four up-sampling stages with
@@ -8,6 +13,8 @@ skip connections. Input height and width must be divisible by 16; the
 """
 import torch
 import torch.nn as nn
+
+from encoding import make_unet_input
 
 
 class DoubleConv(nn.Module):
@@ -88,10 +95,21 @@ class UNet(nn.Module):
         return self.out(up_4)
 
 
+class DoseProcessUNet(nn.Module):
+    """(dose maps (B, H, W), process vectors (B, 7)) -> soft-map logits (B, 1, H, W)."""
+
+    def __init__(self, in_channels, num_classes=1):
+        super().__init__()
+        self.unet = UNet(in_channels, num_classes)
+
+    def forward(self, dose, process):
+        return self.unet(make_unet_input(dose, process))
+
+
 def load_unet(checkpoint_path, device):
-    """Rebuild a U-Net from a checkpoint written by train_unet.py; returns (model, checkpoint)."""
+    """Rebuild the surrogate from a checkpoint written by train_unet.py; returns (model, checkpoint)."""
     ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
-    model = UNet(ckpt['in_channels'], ckpt['num_classes']).to(device)
+    model = DoseProcessUNet(ckpt['in_channels'], ckpt['num_classes']).to(device)
     model.load_state_dict(ckpt['model_state'])
     model.eval()
     return model, ckpt

@@ -1,33 +1,31 @@
 """Developed-map predictors and the probabilistic objective used by Bayesian optimisation.
 
 Two interchangeable models share one interface,
-``developed(target, params) -> (B, H, W) float tensor in [0, 1]``:
-  * UNetDevelopModel    : exposure -> (RGB + contrast) -> trained U-Net -> sigmoid
-                          (the surrogate)
-  * PhysicsDevelopModel : expit(contrast * (exposure - 1)) (ground truth,
-                          used to verify BO picks)
+``developed(dose_maps, process) -> (N, H, W) float tensor in [0, 1]``:
+  * UNetDevelopModel    : (RGB dose map + process channels) -> U-Net -> sigmoid.
+                          This is the surrogate; it also offers a differentiable
+                          path for gradient-based acquisition optimisation.
+  * PhysicsDevelopModel : TwinLitho forward model + expit(contrast * (E - 1)),
+                          the ground truth used to verify BO picks.
 
-RobustIoUObjective turns either one into the BO objective
+RobustIoUObjective turns a model into the BO objective
 
-    f(x) = 1 - softIoU(developed(x + process variation), target)
+    f(dose, process) = 1 - softIoU(developed(dose, process + variation), target)
 
-softIoU = sum(min) / sum(max) rewards both correct placement and sharp edges,
-which is how contrast enters the objective (an ordinary IoU at the 0.5
-threshold would be independent of contrast).
-
-For a design x (dose level + process setpoint) it draws K process-parameter
-perturbations within each ParamSpec.tolerance, predicts K developed maps and
-returns the mean and standard deviation of f over them. The mean is the
-expected performance under process variation; the standard deviation is the
-uncertainty used by Expected Improvement. The same K perturbation offsets are
-reused for every design (common random numbers).
+For each design it perturbs the process parameters K times (setpoint plus
+antithetic pairs within each ParamSpec.tolerance) and returns the mean (mu)
+and standard deviation (sigma) of f over the K predictions. Because every
+process parameter is a U-Net input channel, the uncertainty covers all of
+them. The same K offsets are reused for every design (common random numbers).
 """
 import numpy as np
 import torch
 
-from design_space import clip_full, matrix_to_dict
-from encoding import encoding_spec, make_unet_input
+from design_space import PROCESS_HIGH, PROCESS_LOW, clip_process, process_dict
+from encoding import encoding_spec
 from seg_metrics import soft_iou_against_target
+
+CONTRAST = 6   # column of contrast in the process vector
 
 
 class PhysicsDevelopModel:
@@ -37,60 +35,81 @@ class PhysicsDevelopModel:
     def __init__(self, simulator):
         self.sim = simulator
 
-    def developed(self, target, params):
-        exposure = self.sim.exposure(target, params)
-        return self.sim.develop_soft(exposure, params['contrast']).float()
+    @torch.no_grad()
+    def developed(self, dose, process):
+        process = np.atleast_2d(np.asarray(process, dtype=float))
+        exposure = self.sim.exposure(np.asarray(dose, dtype=float), process_dict(process))
+        return self.sim.develop_soft(exposure, process[:, CONTRAST]).float()
 
 
 class UNetDevelopModel:
-    """U-Net surrogate: predicts the soft developed map from exposure image + contrast."""
+    """U-Net surrogate: soft developed map from (dose map, process vector)."""
     name = 'unet'
 
-    def __init__(self, model, checkpoint, simulator, batch_size=1024):
+    def __init__(self, model, checkpoint, batch_size=512):
         trained, current = checkpoint.get('encoding', {}), encoding_spec()
         if trained != current:
             raise ValueError(f'Checkpoint was trained with encoding {trained}, config has {current}')
         self.model = model.eval()
-        self.sim = simulator
         self.batch_size = batch_size
         self.device = next(model.parameters()).device
 
+    def _tensor(self, a):
+        return torch.as_tensor(np.asarray(a, dtype=np.float32), device=self.device)
+
+    def forward(self, dose, process):
+        """Differentiable prediction for tensors on self.device (no batching)."""
+        with torch.autocast(device_type=self.device.type, dtype=torch.bfloat16,
+                            enabled=self.device.type == 'cuda'):
+            logits = self.model(dose, process)
+        return torch.sigmoid(logits[:, 0].float())
+
     @torch.no_grad()
-    def developed(self, target, params):
-        exposure = self.sim.exposure(target, params)
-        contrast = np.atleast_1d(params['contrast'])
-        out = []
-        for start in range(0, len(exposure), self.batch_size):
-            sl = slice(start, start + self.batch_size)
-            inputs = make_unet_input(exposure[sl], contrast[sl]).to(self.device)
-            with torch.autocast(device_type=self.device.type, dtype=torch.bfloat16,
-                                enabled=self.device.type == 'cuda'):
-                logits = self.model(inputs)
-            out.append(torch.sigmoid(logits[:, 0].float()))
+    def developed(self, dose, process):
+        dose, process = np.asarray(dose, dtype=np.float32), np.atleast_2d(process)
+        if dose.ndim == 2:
+            dose = np.broadcast_to(dose, (len(process),) + dose.shape)
+        out = [self.forward(self._tensor(dose[s:s + self.batch_size]), self._tensor(process[s:s + self.batch_size]))
+               for s in range(0, len(process), self.batch_size)]
         return torch.cat(out)
 
 
 class RobustIoUObjective:
-    """Mean and std of 1 - soft IoU under process variation for batches of designs."""
+    """Mean and std of 1 - soft IoU under process variation."""
 
-    def __init__(self, develop_model, space, target, offsets):
-        self.develop_model = develop_model
-        self.space = space
-        self.offsets = np.asarray(offsets)                 # (K, n_params), row 0 = zeros
+    def __init__(self, develop_model, target, offsets):
+        self.model = develop_model
         self.target_np = np.asarray(target, dtype=float)
-        self.n_calls = 0                                   # number of designs evaluated
+        self.offsets = np.asarray(offsets, dtype=float)        # (K, 7), row 0 = zeros
+        self.n_calls = 0
 
-    def evaluate_full(self, full):
-        """full: (n, n_params) setpoints -> mean (n,), std (n,), samples (n, K) of 1 - soft IoU."""
-        full = np.atleast_2d(full)
-        n, k = len(full), len(self.offsets)
-        perturbed = clip_full(full[:, None, :] + self.offsets[None, :, :]).reshape(n * k, -1)
-        maps = self.develop_model.developed(self.target_np, matrix_to_dict(perturbed))
+    def evaluate(self, dose, process):
+        """dose (n, H, W), process (n, 7) -> mean (n,), std (n,), samples (n, K) as NumPy."""
+        dose, process = np.asarray(dose, dtype=float), np.atleast_2d(process)
+        n, k = len(process), len(self.offsets)
+        perturbed = clip_process(process[:, None, :] + self.offsets[None]).reshape(n * k, -1)
+        doses = np.repeat(dose, k, axis=0)
+        maps = self.model.developed(doses, perturbed)
         target = torch.as_tensor(self.target_np, device=maps.device)
         f = (1 - soft_iou_against_target(maps, target)).reshape(n, k).cpu().numpy()
         self.n_calls += n
         return f.mean(1), f.std(1), f
 
-    def evaluate(self, x_free):
-        """Same as evaluate_full, for free-parameter vectors of the DesignSpace."""
-        return self.evaluate_full(self.space.to_full(x_free))
+    def mu_sigma_torch(self, dose, process):
+        """Differentiable mean and std of f for tensors dose (n, H, W), process (n, 7).
+
+        Only available for the U-Net model. Drift offsets are added to the
+        continuous dx, dy channels; perturbed values are clamped to the bounds.
+        """
+        if not isinstance(self.model, UNetDevelopModel):
+            raise TypeError('Gradients need the U-Net surrogate')
+        dev = self.model.device
+        n, k = process.shape[0], len(self.offsets)
+        offsets = torch.as_tensor(self.offsets, dtype=torch.float32, device=dev)
+        lo = torch.as_tensor(PROCESS_LOW, dtype=torch.float32, device=dev)
+        hi = torch.as_tensor(PROCESS_HIGH, dtype=torch.float32, device=dev)
+        perturbed = torch.maximum(torch.minimum(process[:, None, :] + offsets[None], hi), lo).reshape(n * k, -1)
+        maps = self.model.forward(dose.repeat_interleave(k, dim=0), perturbed)
+        target = torch.as_tensor(self.target_np, dtype=torch.float32, device=dev)
+        f = (1 - soft_iou_against_target(maps, target)).reshape(n, k)
+        return f.mean(1), f.std(1, unbiased=False)

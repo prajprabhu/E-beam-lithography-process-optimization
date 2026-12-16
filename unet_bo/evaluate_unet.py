@@ -37,12 +37,12 @@ def evaluate(model, loader, device, loss_fn=None):
     """Metrics of `model` on `loader`; also returns per-sample soft IoU and predicted maps."""
     model.eval()
     losses, soft, hard, dices, abs_err, correct, pixels, preds = [], [], [], [], 0.0, 0, 0, []
-    for inputs, labels, _ in loader:
-        inputs, labels = inputs.to(device), labels.to(device)
+    for dose, process, labels, _ in loader:
+        dose, process, labels = dose.to(device), process.to(device), labels.to(device)
         with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=device.type == 'cuda'):
-            logits = model(inputs)
+            logits = model(dose, process)
         if loss_fn is not None:
-            losses.append(loss_fn(logits, labels).item() * len(inputs))
+            losses.append(loss_fn(logits, labels).item() * len(dose))
         prob = torch.sigmoid(logits.float())
         soft.append(soft_iou(prob, labels).cpu())
         iou, dice = iou_dice(prob >= 0.5, labels >= 0.5)
@@ -100,9 +100,9 @@ def run_evaluation(checkpoint=DEFAULT_CHECKPOINT, splits=('test', 'unseen'), bat
         candidates = np.flatnonzero(develops)
         worst = int(candidates[np.argmin(m['per_sample_soft_iou'][candidates])])
         idx = [worst] + list(rng.choice(candidates, n_examples - 1, replace=False))
-        titles = [f"{data['families'][i]} | dose={data['params'][i, 0]:.2g}, "
-                  f"contrast={data['params'][i, CONTRAST_COL]:.3g}" for i in idx]
-        plotting.plot_examples(data['exposure'][idx], data['soft'][idx], m['predictions'][idx],
+        titles = [f"{data['families'][i]} | mean dose {data['dose'][i][data['target'][i] > 0].mean():.2g}, "
+                  f"contrast {data['process'][i, CONTRAST_COL]:.3g}" for i in idx]
+        plotting.plot_examples(data['dose'][idx], data['soft'][idx], m['predictions'][idx],
                                m['per_sample_soft_iou'][idx], titles, out_dir / f'examples_{split}.png')
 
     plotting.plot_iou_histograms(per_split, out_dir / 'iou_histograms.png')

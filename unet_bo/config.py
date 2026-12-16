@@ -19,20 +19,23 @@ DOSE_CAP = 4.0       # maximum normalised dose (Process.cap)
 THRESHOLD = 1.0      # hard development threshold on exposure
 
 # ----------------------------------------------------------------------------
-# Exposure -> RGB image encoding
-# A FIXED colour range is essential: the U-Net must learn that a particular
-# colour means "exposure = 1". Per-image auto-scaling would destroy that.
-# Max possible exposure ~ gain_max * dose_max = 1.2 * 4.0 = 4.8.
+# Image encodings
+# The U-Net input is the DOSE MAP rendered as an RGB image with a FIXED colour
+# range [0, DOSE_CAP], so a colour always means the same dose. The lookup is
+# linearly interpolated, which keeps it differentiable for gradient-based
+# acquisition optimisation. Exposure maps are rendered the same way for plots.
 # ----------------------------------------------------------------------------
-EXPOSURE_VMIN = 0.0
-EXPOSURE_VMAX = 5.0
 COLORMAP = 'viridis'
-COLORMAP_LEVELS = 4096   # interpolated LUT; 256 levels would quantise exposure to ~0.02
+COLORMAP_LEVELS = 4096
+DOSE_VMIN, DOSE_VMAX = 0.0, DOSE_CAP
+EXPOSURE_VMIN, EXPOSURE_VMAX = 0.0, 5.0     # plotting only
 
-# U-Net input = 3 RGB exposure channels + 1 constant channel holding the
-# resist contrast scaled to [0, 1] over its design range. Output = 1 channel
-# (logit of the soft developed map).
-UNET_IN_CHANNELS = 4
+# U-Net input = 3 RGB dose channels + 1 constant channel per process parameter
+# (core, halo, fraction, gain, dx, dy, contrast), each scaled to [0, 1] over its
+# bounds. pitch and cap are fixed constants and carry no information, so they
+# are not given channels. Output = 1 channel (logit of the soft developed map).
+N_PROCESS_PARAMS = 7
+UNET_IN_CHANNELS = 3 + N_PROCESS_PARAMS
 UNET_OUT_CHANNELS = 1
 
 # ----------------------------------------------------------------------------
@@ -42,17 +45,22 @@ UNET_OUT_CHANNELS = 1
 TRAIN_FAMILIES = ('lines', 'dots', 'rings')
 UNSEEN_FAMILY = 'bowtie'
 SPLIT_SEED_OFFSET = {'train': 0, 'val': 100_000, 'test': 200_000, 'unseen': 300_000}
-DEFAULT_SPLIT_SIZES = {'train': 6000, 'val': 1000, 'test': 1000, 'unseen': 500}
+DEFAULT_SPLIT_SIZES = {'train': 12000, 'val': 1000, 'test': 1000, 'unseen': 500}
 RANDOM_SEED = 2026
 
 # ----------------------------------------------------------------------------
 # Bayesian optimisation defaults (see bayes_opt.py / run_bo.py)
-# The surrogate's uncertainty comes from process variation: every candidate
-# design is re-simulated with N_PROCESS_SAMPLES perturbed process parameters
-# (within each ParamSpec.tolerance) and the U-Net predicts every mask.
+# Uncertainty comes from process variation: every candidate is re-predicted
+# with N_PROCESS_SAMPLES perturbed process parameters (setpoint + antithetic
+# pairs within each ParamSpec.tolerance).
 # ----------------------------------------------------------------------------
-N_PROCESS_SAMPLES = 17   # odd: setpoint + 8 antithetic (+/-) pairs
-BO_N_INIT = 8
+N_PROCESS_SAMPLES = 17
+BO_N_INIT = 16
 BO_N_ITER = 40
-BO_N_CANDIDATES = 512
-BO_XI = 0.01          # EI exploration margin, in units of (1 - soft IoU)
+BO_N_CANDIDATES = 256       # random candidates scored per iteration
+BO_N_REFINE = 8             # best candidates refined by gradient ascent on EI
+BO_REFINE_STEPS = 60        # Adam steps per refinement
+BO_REFINE_LR = 0.05         # Adam learning rate (dose units / unit-cube units)
+BO_LOCAL_DOSE_SIGMA = 0.3   # per-pixel noise of local candidates (dose units)
+BO_LOCAL_PROCESS_SIGMA = 0.08   # local process moves (unit-cube units)
+BO_XI = 0.01                # EI exploration margin, in units of (1 - soft IoU)
