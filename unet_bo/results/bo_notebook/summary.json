@@ -1,0 +1,136 @@
+{
+  "settings": {
+    "checkpoint": "/mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/checkpoints/unet_best.pth",
+    "fixed": {},
+    "n_init": 8,
+    "n_iter": 40,
+    "n_candidates": 512,
+    "n_samples": 17,
+    "tolerance_scale": 1.0,
+    "xi": 0.01,
+    "observer": "physics",
+    "seed": 0
+  },
+  "cases": {
+    "lines": {
+      "geometry_seed": 2026,
+      "best_params": {
+        "dose": 2.1795131753257255,
+        "core": 0.5,
+        "halo": 19.755904942121102,
+        "fraction": 0.05,
+        "gain": 1.0729626876867553,
+        "dx": 0,
+        "dy": 0,
+        "contrast": 20.0
+      },
+      "best_evaluation": 48,
+      "robust_softIoU_mean": 0.7774907648563385,
+      "robust_softIoU_std": 0.16901345551013947,
+      "digital_twin_best": {
+        "IoU": 1.0,
+        "Dice": 1.0,
+        "edge_nm": 0.0,
+        "soft_IoU": 0.9975283405956792
+      },
+      "digital_twin_nominal": {
+        "IoU": 0.11360448807854137,
+        "Dice": 0.2040302267002519,
+        "edge_nm": 1.7945078901544653,
+        "soft_IoU": 0.1349590288741909
+      },
+      "unet_vs_twin_softIoU": 0.9934821829247709,
+      "runtime_s": 402.5986879779957
+    },
+    "dots": {
+      "geometry_seed": 2026,
+      "best_params": {
+        "dose": 3.21562221396082,
+        "core": 0.5,
+        "halo": 12.190232852428048,
+        "fraction": 0.07383098352935574,
+        "gain": 0.8489281715626035,
+        "dx": 0,
+        "dy": 0,
+        "contrast": 20.0
+      },
+      "best_evaluation": 35,
+      "robust_softIoU_mean": 0.6369191110134125,
+      "robust_softIoU_std": 0.16759663820266724,
+      "digital_twin_best": {
+        "IoU": 0.9979423868312757,
+        "Dice": 0.9989701338825953,
+        "edge_nm": 0.0015873015873015873,
+        "soft_IoU": 0.9755225587448039
+      },
+      "digital_twin_nominal": {
+        "IoU": 0.0,
+        "Dice": 0.0,
+        "edge_nm": NaN,
+        "soft_IoU": 0.003243343268547557
+      },
+      "unet_vs_twin_softIoU": 0.9770610287064851,
+      "runtime_s": 153.5026042710233
+    },
+    "rings": {
+      "geometry_seed": 2026,
+      "best_params": {
+        "dose": 2.9045554088027727,
+        "core": 0.5,
+        "halo": 12.517298427778341,
+        "fraction": 0.05,
+        "gain": 0.8,
+        "dx": 0,
+        "dy": 0,
+        "contrast": 20.0
+      },
+      "best_evaluation": 48,
+      "robust_softIoU_mean": 0.7023755013942719,
+      "robust_softIoU_std": 0.11372671276330948,
+      "digital_twin_best": {
+        "IoU": 0.9540365350618739,
+        "Dice": 0.9764776839565742,
+        "edge_nm": 0.04976937896192554,
+        "soft_IoU": 0.9371287592959144
+      },
+      "digital_twin_nominal": {
+        "IoU": 0.0,
+        "Dice": 0.0,
+        "edge_nm": NaN,
+        "soft_IoU": 0.06230796535702455
+      },
+      "unet_vs_twin_softIoU": 0.9687690654999268,
+      "runtime_s": 106.58624107000651
+    },
+    "bowtie": {
+      "geometry_seed": 2026,
+      "best_params": {
+        "dose": 2.887478258758354,
+        "core": 0.5,
+        "halo": 21.564463251618193,
+        "fraction": 0.08447585950072542,
+        "gain": 0.8,
+        "dx": 0,
+        "dy": 0,
+        "contrast": 20.0
+      },
+      "best_evaluation": 44,
+      "robust_softIoU_mean": 0.8826663792133331,
+      "robust_softIoU_std": 0.053670961409807205,
+      "digital_twin_best": {
+        "IoU": 0.9953863898500577,
+        "Dice": 0.9976878612716763,
+        "edge_nm": 0.006172839506172839,
+        "soft_IoU": 0.9905288491310811
+      },
+      "digital_twin_nominal": {
+        "IoU": 0.6503340757238307,
+        "Dice": 0.7881241565452092,
+        "edge_nm": 0.9713255804693294,
+        "soft_IoU": 0.6235750875819278
+      },
+      "unet_vs_twin_softIoU": 0.9897950182898941,
+      "runtime_s": 105.85107393198996
+    }
+  }
+}

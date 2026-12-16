@@ -27,7 +27,7 @@ def plot_training_curves(history, path):
     fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4), constrained_layout=True)
     a.plot(epochs, history['train_loss'], label='train')
     a.plot(epochs, history['val_loss'], label='validation')
-    a.set(xlabel='Epoch', ylabel='BCE + Dice loss', yscale='log', title='Loss')
+    a.set(xlabel='Epoch', ylabel='Loss (BCE + dice_weight × Dice)', yscale='log', title='Loss')
     a.legend()
     b.plot(epochs, history['val_soft_iou'], label='validation soft IoU')
     b.plot(epochs, history['val_hard_iou'], label='validation hard IoU (0.5 threshold)')
@@ -40,15 +40,15 @@ def plot_training_curves(history, path):
 def plot_examples(exposures, truths, preds, ious, titles, path):
     """Rows of: RGB exposure | physics soft map | U-Net soft map | |error|."""
     n = len(exposures)
-    fig, axes = plt.subplots(n, 4, figsize=(13, 3.1 * n), constrained_layout=True, squeeze=False)
+    fig, axes = plt.subplots(n, 4, figsize=(13, 3.4 * n), constrained_layout=True, squeeze=False)
     for row, (e, m, p, iou, t) in enumerate(zip(exposures, truths, preds, ious, titles)):
         axes[row, 0].imshow(exposure_to_rgb_numpy(e), extent=EXTENT, origin='lower')
-        axes[row, 0].set(title=f'Exposure (RGB) | {t}', xlabel='x (nm)', ylabel='y (nm)')
-        _show(axes[row, 1], m, 'Physics soft developed map', 'gray')
-        _show(axes[row, 2], p, f'U-Net soft map | soft IoU {iou:.3f}', 'gray')
+        axes[row, 0].set(title=f'Exposure (RGB)\n{t}', xlabel='x (nm)', ylabel='y (nm)')
+        _show(axes[row, 1], m, 'Physics\nsoft developed map', 'gray')
+        _show(axes[row, 2], p, f'U-Net soft map\nsoft IoU {iou:.3f}', 'gray')
         im = axes[row, 3].imshow(np.abs(p - m), extent=EXTENT, origin='lower', cmap='magma',
                                  vmin=0, vmax=0.2, interpolation='nearest')
-        axes[row, 3].set(title='|U-Net − physics| (clipped at 0.2)', xlabel='x (nm)', ylabel='y (nm)')
+        axes[row, 3].set(title='|U-Net − physics|\n(clipped at 0.2)', xlabel='x (nm)', ylabel='y (nm)')
         fig.colorbar(im, ax=axes[row, 3], shrink=0.8)
     fig.savefig(path, dpi=110)
     plt.close(fig)

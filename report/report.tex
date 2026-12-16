@@ -1,0 +1,218 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[margin=0.5in,columnsep=0.2in]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+% Compact layout so the report fits on two pages.
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\titlespacing*{\subsection}{0pt}{3pt}{1pt}
+\titleformat*{\section}{\normalsize\bfseries}
+\titleformat*{\subsection}{\small\bfseries}
+\setlength{\parskip}{0pt}
+\setlength{\textfloatsep}{6pt}
+\setlength{\floatsep}{5pt}
+\setlength{\dbltextfloatsep}{6pt}
+\setlength{\intextsep}{4pt}
+\setlist{nosep,leftmargin=*}
+\raggedbottom
+\graphicspath{{figures/}{../unet_bo/results/}}
+
+\title{\vspace{-0.45in}\Large U-Net surrogate--driven Bayesian optimisation of dose and process\\for electron-beam lithography \\[2pt]
+\normalsize Machine Learning for Microscopy Hackathon --- TwinLitho Challenge 3.21}
+\author{\vspace{-0.25in}}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-0.42in}
+
+
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+In electron-beam lithography (EBL) a focused beam writes nanoscale patterns into an electron-sensitive resist~\cite{challenge}: it \emph{exposes} selected positions, electrons \emph{scatter} in resist and substrate and spread the exposure beyond the beam, and chemical \emph{development} turns the exposure into the resist pattern.
+Scattering, proximity effects, drift and dose variations therefore distort the result: for the challenge's synthetic $40\times40$\,nm bowtie, a uniform exposure reaches an intersection-over-union (IoU) with the target of only 0.61, an optimised one 0.76. The key question is \emph{how the dose should vary to reproduce the target}.
+
+The TwinLitho platform links three workflows~\cite{challenge}: \emph{predict} (dose map $\to$ developed pattern), \emph{optimise} (target $\to$ dose map) and \emph{fabricate} (digital-twin-driven virtual execution). Its forward model is
+$E = g\cdot\mathrm{Shift}(D * K,\ \Delta x, \Delta y)$,
+where $D$ is the incident dose, $K$ a two-Gaussian point-spread function (forward-scatter core $\sigma_c$, backscatter halo $\sigma_h$, halo fraction $f$), $g$ the exposure gain and $(\Delta x,\Delta y)$ the pixel drift; hard development marks a pixel exposed when the normalised exposure $E\ge 1$.
+
+\textbf{Challenge.} Given a binary target, find a non-negative dose bounded to 0--4 normalised units that reproduces it after development, verified with the forward model; the inverse problem is not unique.
+
+\textbf{Our approach.} We parameterise the write as a \emph{uniform dose pattern} $D=d\cdot\mathrm{target}$ and treat the dose level $d$ together with the process parameters $(\sigma_c,\sigma_h,f,g,\Delta x,\Delta y,\gamma)$, where $\gamma$ is the resist contrast, as design variables. A U-Net~\cite{unet} learns the developed pattern from the simulated exposure image and serves as the surrogate in Bayesian optimisation (BO) with process-variation uncertainty and expected improvement (EI)~\cite{ego}; the optimised dose map is finally run through the digital twin and scored by IoU.
+
+
+
+%=====================================================================
+\section{Methods}
+%=====================================================================
+Figure~\ref{fig:workflow} shows the workflow. Simulations use an $80\times80$ grid of 0.5\,nm pixels; our batched GPU forward model matches the reference TwinLitho model to $3\times10^{-15}$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize, node distance=1.6mm and 2.4mm,
+  box/.style={draw, rounded corners=1.5pt, align=center, inner sep=1.6pt, minimum height=6mm, fill=white},
+  arr/.style={-{Stealth[length=1.6mm]}, thick},
+  stage/.style={draw=none, rounded corners=3pt, inner sep=2.5pt}]
+% ---- Part 1
+\node[box] (geo) {Random layout\\(lines/dots/rings)};
+\node[box, right=of geo] (par) {Random $d$, $\sigma_c,\sigma_h,f$,\\$g,\Delta x,\Delta y,\gamma$};
+\node[box, right=of par] (tw1) {Digital twin\\exposure $E$};
+\node[box, below=of tw1] (lab) {Label: soft map\\$\mathrm{expit}(\gamma(E{-}1))$};
+\node[box, left=of lab] (enc) {Input: RGB($E$)\\+ $\gamma$ channel};
+\node[box, left=of enc] (unet) {U-Net (4$\to$1 ch)\\train / val / test\\+ unseen bowtie};
+\draw[arr] (geo) -- (par); \draw[arr] (par) -- (tw1);
+\draw[arr] (tw1) -- (lab); \draw[arr] (tw1.south west) -- (enc.north east);
+\draw[arr] (enc) -- (unet); \draw[arr] (lab.south) |- ++(0,-1.6mm) -| (unet.south);
+\begin{scope}[on background layer]
+\node[stage, fill=blue!8, fit=(geo)(par)(tw1)(lab)(enc)(unet), label={[anchor=south west, font=\tiny\bfseries, inner sep=1pt]north west:1~U-Net training, testing, validation}] (s1) {};
+\end{scope}
+% ---- Part 2
+\node[box, below=6mm of unet] (init) {Baseline design:\\nominal + 7 Sobol};
+\node[box, right=of init] (pool) {Candidate pool\\Sobol + local};
+\node[box, right=of pool] (sur) {U-Net surrogate\\$K{=}17$ process\\samples $\to\mu,\sigma$};
+\node[box, below=of sur] (ei) {EI$(\mu,\sigma,f^*)$\\select max};
+\node[box, left=of ei] (obs) {Observe with\\twin, update $f^*$};
+\node[box, left=of obs] (loop) {40 iterations\\$\to$ best design};
+\draw[arr] (init) -- (pool); \draw[arr] (pool) -- (sur); \draw[arr] (sur) -- (ei);
+\draw[arr] (ei) -- (obs); \draw[arr] (obs) -- (loop); \draw[arr] (obs.north) -- (pool.south);
+\begin{scope}[on background layer]
+\node[stage, fill=orange!10, fit=(init)(pool)(sur)(ei)(obs)(loop), label={[anchor=south west, font=\tiny\bfseries, inner sep=1pt]north west:2~U-Net surrogate + BO}] (s2) {};
+\end{scope}
+% ---- Part 3
+\node[box, below=6mm of loop] (dm) {Dose map $d^*\!\cdot$target\\+ process$^*$};
+\node[box, right=of dm] (tw3) {Digital twin\\(reference model)};
+\node[box, right=of tw3] (iou) {Developed pattern\\IoU vs target};
+\draw[arr] (dm) -- (tw3); \draw[arr] (tw3) -- (iou);
+\begin{scope}[on background layer]
+\node[stage, fill=green!9, fit=(dm)(tw3)(iou), label={[anchor=south west, font=\tiny\bfseries, inner sep=1pt]north west:3~Digital-twin verification}] (s3) {};
+\end{scope}
+\draw[arr, gray] (s1.south) -- node[right, font=\tiny]{trained surrogate} (s2.north);
+\draw[arr, gray] (s2.south) -- node[right, font=\tiny]{best $d^*$, process$^*$} (s3.north);
+\end{tikzpicture}
+\caption{Workflow: (1) U-Net training, testing and validation; (2) BO with the U-Net as surrogate and process-variation uncertainty; (3) verification of the optimised dose map with the digital twin.}
+\label{fig:workflow}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}[t]{0.49\textwidth}\vspace{0pt}
+\includegraphics[width=\linewidth]{fig_unet_examples.png}
+\caption{U-Net predictions for a test (rings) and an unseen (bowtie) sample: RGB exposure input, digital-twin soft map, U-Net prediction and absolute error.}
+\label{fig:examples}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\vspace{0pt}
+\includegraphics[width=\linewidth]{fig_twin.png}
+\caption{Part 3. Top: BO-optimised dose maps $d^*\cdot$target. Bottom: digital-twin developed patterns (white correct, red extra, blue missing) with IoU; in brackets, IoU at the notebook setting.}
+\label{fig:twin}
+\end{minipage}
+\vspace{2pt}
+\includegraphics[width=0.94\textwidth]{bo_notebook/convergence.png}
+\caption{Part 2. BO convergence per target: observed $1-$softIoU (mean over process variation), best so far, and the U-Net surrogate's $\mu\pm\sigma$; the dashed line separates the baseline design from the EI iterations.}
+\label{fig:conv}
+\end{figure*}
+
+
+
+
+\subsection{Part 1: U-Net training, testing and validation}
+Each sample pairs a random layout with a dose level and process parameters drawn uniformly within bounds around the challenge's SEM PMMA/Si setting ($d$ 0.5--4 [1.6], $\sigma_c$ 0.5--2\,nm [1.1], $\sigma_h$ 8--22\,nm [13], $f$ 0.05--0.35 [0.18], $g$ 0.8--1.2 [1.0], $\Delta x,\Delta y\in[-4,4]$\,px [2,$-$1], $\gamma$ 8--20 [12]; notebook values in brackets). The twin gives the exposure $E$ and the label, the soft developed map $\mathrm{expit}(\gamma(E-1))$, which crosses 0.5 at the hard threshold $E=1$.
+The U-Net input has four channels: $E$ as an RGB image (viridis, fixed range 0--5) plus a constant channel with the scaled contrast $\gamma$, which acts after exposure and is invisible in the image. Exposure-building parameters already shape $E$ and are not separate inputs, which keeps the mapping one-to-one. The output is one channel (logit of the soft map).
+The notebook's U-Net (31.0\,M parameters) is trained for 40 epochs with AdamW ($3\times10^{-4}$, one-cycle, batch 64) and binary cross-entropy (BCE); a Dice term was dropped as it biases soft targets towards 0/1. Data: 6000/1000/1000 train/validation/test samples (lines, dots, rings; disjoint layouts) and 500 \emph{unseen} bowties. The lowest-validation-loss checkpoint is kept.
+
+\subsection{Part 2: U-Net surrogate with uncertainty for BO}
+We minimise $f(\mathbf{x}) = 1-\mathrm{softIoU}$, $\mathrm{softIoU}=\sum\min(p,t)/\sum\max(p,t)$ for developed map $p$ and target $t$; unlike hard IoU it depends on $\gamma$ and rewards sharp edges.
+\textbf{Uncertainty.} For each candidate setpoint, the process parameters are perturbed $K=17$ times (the setpoint plus 8 antithetic $\pm$ pairs) within tolerances $\pm0.15$\,nm ($\sigma_c$), $\pm1.5$\,nm ($\sigma_h$), $\pm0.03$ ($f$), $\pm0.05$ ($g$), $\pm1$\,px (drift) and $\pm2$ ($\gamma$). The U-Net predicts all $K$ maps in one batch; the mean $\mu$ and standard deviation $\sigma$ of $f$ are the surrogate's prediction, so no Gaussian process is needed. Antithetic pairs keep the variation symmetric, so a lopsided random draw cannot be exploited.
+\textbf{Baseline design.} The notebook setpoint plus 7 scrambled-Sobol points in the 8-D unit cube.
+\textbf{Exploration vs exploitation.} Each iteration scores a pool of 512 candidates: 256 global Sobol points (exploration) and 256 Gaussian moves ($\sigma=0.08$ in the unit cube) around the incumbent (exploitation).
+\textbf{Acquisition.} Expected improvement for minimisation,
+\begin{equation*}
+\mathrm{EI}=(f^*-\mu-\xi)\,\Phi(z)+\sigma\,\phi(z),\quad z=\frac{f^*-\mu-\xi}{\sigma},
+\end{equation*}
+with $\xi=0.01$ and $f^*$ the best observed value; the first term rewards a low mean (exploitation), the second a large spread (exploration). The EI maximiser is observed with the twin; 40 iterations (48 evaluations) are run.
+
+\subsection{Part 3: digital-twin verification}
+The best dose map $d^*\cdot\mathrm{target}$ and process are run through the reference TwinLitho model and the hard pattern ($E\ge1$) is scored by IoU, Dice and contour distance, for one target per family (seed 2026), including the unseen bowtie.
+
+%=====================================================================
+\section{Results}
+%=====================================================================
+\subsection{U-Net training, testing and validation}
+Training converges in ${\sim}20$ epochs (Fig.~\ref{fig:train}; 6\,s/epoch, RTX 4500 Ada). The surrogate generalises to the unseen bowtie (Table~\ref{tab:unet}); errors are confined to one-pixel edge bands (Fig.~\ref{fig:examples}). Soft IoU is averaged over samples that develop; of the ${\sim}45\%$ that do not, 1--2\% get a spurious pixel (empty FP).
+
+\begin{table}[H]
+\centering\small
+\caption{U-Net vs digital twin on held-out data.}
+\label{tab:unet}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Split & Soft IoU & Hard IoU & MAE & Empty FP \\
+\midrule
+Validation & 0.985 & 0.985 & 0.0011 & 0.5\% \\
+Test (3 families) & 0.983 & 0.979 & 0.0011 & 1.1\% \\
+Unseen bowtie & 0.993 & 0.988 & 0.0006 & 1.8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\columnwidth]{unet_training/training_curves.png}
+\caption{Training loss and validation soft/hard IoU per epoch.}
+\label{fig:train}
+\end{figure}
+
+
+
+\subsection{BO with the U-Net surrogate}
+The surrogate's $\mu$ matches the twin observation within 0.002 at every chosen point (Fig.~\ref{fig:conv}). EI improves on the baseline within 3--5 iterations; later gains are below 0.01. All optima share $\Delta x=\Delta y=0$, $\gamma=20$, $\sigma_c=0.5$\,nm (the sharpest admissible process) with $d^*=$ 2.2--3.2. The robust soft IoU (mean$\pm$s.d.\ under process variation) is 0.78$\pm$0.17, 0.64$\pm$0.17, 0.70$\pm$0.11 and 0.88$\pm$0.05 for lines, dots, rings and bowtie, the spread being dominated by $\pm$0.5\,nm drift on 1--4\,nm features.
+
+\subsection{Digital-twin output of the BO-optimised dose map}
+In the digital twin the optimised designs reproduce the targets with IoU 0.954--1.000 (Fig.~\ref{fig:twin}, Table~\ref{tab:bo}), versus 0--0.65 at the notebook setting. Rings are hardest: a uniform dose cannot expose thin walls and keep the small holes open.
+
+\begin{table}[H]
+\centering\small
+\caption{Digital-twin scores of the BO-optimised designs.}
+\label{tab:bo}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Target & $d^*$ & IoU & Dice & Edge (nm) & Soft IoU & Notebook IoU \\
+\midrule
+Lines  & 2.18 & 1.000 & 1.000 & 0.000 & 0.998 & 0.11 \\
+Dots   & 3.22 & 0.998 & 0.999 & 0.002 & 0.976 & 0.00 \\
+Rings  & 2.90 & 0.954 & 0.977 & 0.050 & 0.937 & 0.00 \\
+Bowtie & 2.89 & 0.995 & 0.998 & 0.006 & 0.991 & 0.65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Discussion and limitations}
+%=====================================================================
+The surrogate-driven BO reproduces all four targets, including an unseen family. Limitations:
+\begin{itemize}
+\item \textbf{Uniform dose only:} one scalar times the target, not a per-pixel dose; no spatial proximity correction (e.g.\ ring holes).
+\item \textbf{Process as design variable:} optima sit on the bounds ($\gamma$, $\sigma_c$, $f$) since a sharper process always helps, and $g\cdot d$ is degenerate; in practice the process is largely fixed (\texttt{--fix}).
+\item \textbf{Uncertainty type:} $\sigma$ is process spread (aleatoric), not surrogate error; it does not shrink with data, so EI stalls. A risk-averse $\mu+\kappa\sigma$ with ensemble uncertainty would help.
+\item \textbf{Limited surrogate role:} the input is the physics exposure, so the U-Net replaces only development, not the forward convolution.
+\item \textbf{Synthetic data:} uncalibrated presets, 40\,nm field, no charging or chemistry; one target per family, so no statistics across layouts.
+\end{itemize}
+
+\footnotesize
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+\bibitem{challenge} K.~Elibol, \emph{Intelligent electron-beam fabrication: TwinLitho v2.0}, Hackathon Challenge~3.21, MPI for Solid State Research (2026).
+\bibitem{unet} O.~Ronneberger, P.~Fischer, T.~Brox, U-Net: convolutional networks for biomedical image segmentation, \emph{MICCAI} (2015).
+\bibitem{ego} D.~R.~Jones, M.~Schonlau, W.~J.~Welch, Efficient global optimization of expensive black-box functions, \emph{J.\ Global Optim.} \textbf{13}, 455 (1998).
+\end{thebibliography}
+\end{document}
