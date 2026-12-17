@@ -171,7 +171,11 @@ class ImageBO:
         return out_dose, out_process
 
     # -- main loop --------------------------------------------------------------------
-    def run(self, verbose=True):
+    def run(self, verbose=True, callback=None):
+        """Run the BO loop. Optional callback(stage, bo, info) is called after the starting design
+        (stage 'init') and after every EI iteration (stage 'iter', info holds the candidate pool's
+        mu, sigma and EI, the chosen index and f_best before the observation). If it returns True
+        the loop stops early."""
         # 1. starting design: notebook setting + Sobol points over generator and process
         nominal_dose = NOMINAL_DOSE * self.mask.astype(float)
         nominal_process = self.pspace.snap(NOMINAL_PROCESS[None])
@@ -182,6 +186,8 @@ class ImageBO:
         self.history.n_init = len(self.history.f_obs)
         if verbose:
             print(f'Starting design: {self.history.n_init} points, best 1-softIoU = {min(self.history.f_obs):.4f}')
+        if callback is not None and callback('init', self, {}):
+            return self.history
 
         # 2. EI iterations
         for it in range(1, self.n_iter + 1):
@@ -210,4 +216,9 @@ class ImageBO:
                       f'observed {self.history.f_obs[-1]:.4f} | best {min(self.history.f_obs):.4f} | '
                       f'{"refined" if refined else "pool"} | mean dose {all_d[j][self.mask].mean():.2f} | '
                       + ', '.join(f'{k}={v:.3g}' for k, v in params.items()))
+            if callback is not None and callback('iter', self, {
+                    'iteration': it, 'f_best': f_best, 'mu': all_mu, 'sigma': all_sigma, 'ei': all_ei,
+                    'chosen': j, 'n_pool': len(doses), 'refined': refined,
+                    'dose': all_d[j], 'process': all_p[j]}):
+                break
         return self.history

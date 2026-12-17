@@ -1,0 +1,79 @@
+{
+  "settings": {
+    "checkpoint": "/mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/checkpoints/unet_best.pth",
+    "fixed": {},
+    "n_init": 16,
+    "n_iter": 40,
+    "n_candidates": 256,
+    "n_refine": 8,
+    "refine_steps": 60,
+    "refine_lr": 0.05,
+    "n_samples": 17,
+    "tolerance_scale": 1.0,
+    "xi": 0.01,
+    "observer": "physics",
+    "seed": 0
+  },
+  "case": {
+    "gap_nm": 1.0,
+    "line_nm": 1.0,
+    "space_nm": 1.0,
+    "pixel_nm": 0.5,
+    "n_lines": 14,
+    "n_spaces": 13,
+    "best_process": {
+      "core": 0.521685779094696,
+      "halo": 14.111570358276367,
+      "fraction": 0.05000000074505806,
+      "gain": 1.2000000476837158,
+      "dx": 0,
+      "dy": 0,
+      "contrast": 20.0
+    },
+    "dose_on_target": {
+      "mean": 3.21807848301626,
+      "std": 0.6942960770018298,
+      "min": 0.0,
+      "max": 4.0
+    },
+    "best_evaluation": 17,
+    "picked_by_gradient": true,
+    "robust_softIoU_mean": 0.4839608669281006,
+    "robust_softIoU_std": 0.03552905470132828,
+    "digital_twin_best": {
+      "IoU": 0.5419426048565121,
+      "Dice": 0.7029348604151754,
+      "edge_nm": 0.6903135871953083,
+      "soft_IoU": 0.5408412826484271
+    },
+    "digital_twin_nominal": {
+      "IoU": 0.0,
+      "Dice": 0.0,
+      "edge_nm": NaN,
+      "soft_IoU": 0.009945180231156644
+    },
+    "spaces_open_setpoint": 2,
+    "spaces_open_fraction_under_variation": {
+      "00 left wing": 0.0,
+      "01 left wing": 0.0,
+      "02 left wing": 0.0,
+      "03 left wing": 0.0,
+      "04 left wing": 0.0,
+      "05 left wing": 0.0,
+      "06 tip gap": 0.7058823529411765,
+      "07 right wing": 0.7058823529411765,
+      "08 right wing": 0.0,
+      "09 right wing": 0.0,
+      "10 right wing": 0.0,
+      "11 right wing": 0.0,
+      "12 right wing": 0.0
+    },
+    "all_spaces_open_fraction_under_variation": 0.0,
+    "twin_iou_under_variation": {
+      "mean": 0.4840078791929275,
+      "std": 0.03499044874260564
+    },
+    "unet_vs_twin_softIoU": 0.9185180233232617,
+    "runtime_s": 315.1750192519976
+  }
+}

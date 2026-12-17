@@ -1,0 +1,61 @@
+{
+  "settings": {
+    "checkpoint": "/mnt/d/Fall2026/Microscopy_AI_hackathon/Electron_beam_lithography_project/unet_bo/checkpoints/unet_best.pth",
+    "fixed": {},
+    "n_init": 16,
+    "n_iter": 40,
+    "n_candidates": 256,
+    "n_refine": 8,
+    "refine_steps": 60,
+    "refine_lr": 0.05,
+    "n_samples": 17,
+    "tolerance_scale": 1.0,
+    "xi": 0.01,
+    "observer": "physics",
+    "seed": 0
+  },
+  "case": {
+    "gap_nm": 1.0,
+    "pixel_nm": 0.5,
+    "gap_pixels": 2,
+    "best_process": {
+      "core": 0.5,
+      "halo": 11.461708068847656,
+      "fraction": 0.1162794828414917,
+      "gain": 0.8537701964378357,
+      "dx": 0,
+      "dy": 0,
+      "contrast": 20.0
+    },
+    "dose_on_target": {
+      "mean": 2.663621651201413,
+      "std": 0.4890757102694515,
+      "min": 0.5537592768669128,
+      "max": 4.0
+    },
+    "best_evaluation": 17,
+    "picked_by_gradient": true,
+    "robust_softIoU_mean": 0.8862401321530342,
+    "robust_softIoU_std": 0.050558049231767654,
+    "digital_twin_best": {
+      "IoU": 0.9924568965517241,
+      "Dice": 0.9962141698215251,
+      "edge_nm": 0.011959876543209876,
+      "soft_IoU": 0.9869252292121944
+    },
+    "digital_twin_nominal": {
+      "IoU": 0.6649323621227887,
+      "Dice": 0.79875,
+      "edge_nm": 0.958830745699652,
+      "soft_IoU": 0.6390590188256117
+    },
+    "gap_open_setpoint": true,
+    "gap_open_fraction_under_variation": 0.7647058823529411,
+    "twin_iou_under_variation": {
+      "mean": 0.8878040318988315,
+      "std": 0.0529308853727536
+    },
+    "unet_vs_twin_softIoU": 0.9873833147879962,
+    "runtime_s": 317.6332703199878
+  }
+}

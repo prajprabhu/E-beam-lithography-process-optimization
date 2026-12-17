@@ -1,0 +1,237 @@
+{
+  "unet_accuracy": [
+    {
+      "condition": "Held-out layouts",
+      "split": "train",
+      "n": "217",
+      "IoU": "0.9252444505691528",
+      "IoU_std": "0.12483464926481247",
+      "soft_IoU": "0.9526122212409973"
+    },
+    {
+      "condition": "Held-out layouts",
+      "split": "val",
+      "n": "225",
+      "IoU": "0.9232164621353149",
+      "IoU_std": "0.11648460477590561",
+      "soft_IoU": "0.9515113830566406"
+    },
+    {
+      "condition": "Held-out layouts",
+      "split": "test",
+      "n": "221",
+      "IoU": "0.9345638751983643",
+      "IoU_std": "0.11697063595056534",
+      "soft_IoU": "0.9558320641517639"
+    },
+    {
+      "condition": "Unseen bowties",
+      "split": "train",
+      "n": "285",
+      "IoU": "0.9618906378746033",
+      "IoU_std": "0.051016297191381454",
+      "soft_IoU": "0.9618685245513916"
+    },
+    {
+      "condition": "Unseen bowties",
+      "split": "val",
+      "n": "279",
+      "IoU": "0.9605630040168762",
+      "IoU_std": "0.06920341402292252",
+      "soft_IoU": "0.9636099338531494"
+    },
+    {
+      "condition": "Unseen bowties",
+      "split": "test",
+      "n": "279",
+      "IoU": "0.9545453190803528",
+      "IoU_std": "0.0925963968038559",
+      "soft_IoU": "0.9611392021179199"
+    },
+    {
+      "condition": "Process shift",
+      "split": "train",
+      "n": "148",
+      "IoU": "0.8811454772949219",
+      "IoU_std": "0.165416419506073",
+      "soft_IoU": "0.9428743124008179"
+    },
+    {
+      "condition": "Process shift",
+      "split": "val",
+      "n": "148",
+      "IoU": "0.8835946321487427",
+      "IoU_std": "0.1766590178012848",
+      "soft_IoU": "0.9430803656578064"
+    },
+    {
+      "condition": "Process shift",
+      "split": "test",
+      "n": "158",
+      "IoU": "0.9102960228919983",
+      "IoU_std": "0.14347411692142487",
+      "soft_IoU": "0.94774329662323"
+    }
+  ],
+  "challenge_methods": {
+    "Held-out layouts": {
+      "Uniform": 0.12932613098839024,
+      "Physics 35": 0.3198376705497032,
+      "ML": 0.20693681444627895,
+      "ML + refine 5": 0.2399049633754061,
+      "U-Net BO": 0.4918792597158814
+    },
+    "Unseen bowties": {
+      "Uniform": 0.6517354473824764,
+      "Physics 35": 0.795000461120233,
+      "ML": 0.7943962903399968,
+      "ML + refine 5": 0.7615057840693424,
+      "U-Net BO": 0.9020934275767665
+    },
+    "Process shift": {
+      "Uniform": 0.0025467777521001353,
+      "Physics 35": 0.08225833808111653,
+      "ML": 0.09708966755039224,
+      "ML + refine 5": 0.06865956567271923,
+      "U-Net BO": 0.21323613723017942
+    }
+  },
+  "our_bo_cases": [
+    {
+      "condition": "Held-out layouts",
+      "case": "lines",
+      "source": "Notebook",
+      "n": 1,
+      "IoU": 1.0,
+      "Dice": 1.0,
+      "edge_nm": 0.0
+    },
+    {
+      "condition": "Process shift",
+      "case": "lines",
+      "source": "Notebook",
+      "n": 1,
+      "IoU": 0.38551859099804303,
+      "Dice": 0.556497175141243,
+      "edge_nm": 0.8748202014215628
+    },
+    {
+      "condition": "Held-out layouts",
+      "case": "dots",
+      "source": "Notebook",
+      "n": 1,
+      "IoU": 0.9938398357289527,
+      "Dice": 0.9969104016477858,
+      "edge_nm": 0.004761904761904762
+    },
+    {
+      "condition": "Process shift",
+      "case": "dots",
+      "source": "Notebook",
+      "n": 1,
+      "IoU": 0.2510460251046025,
+      "Dice": 0.4013377926421405,
+      "edge_nm": 0.6587748058673145
+    },
+    {
+      "condition": "Held-out layouts",
+      "case": "rings",
+      "source": "Notebook",
+      "n": 1,
+      "IoU": 0.9502633118782914,
+      "Dice": 0.9744974497449745,
+      "edge_nm": 0.05202196351981901
+    },
+    {
+      "condition": "Process shift",
+      "case": "rings",
+      "source": "Notebook",
+      "n": 1,
+      "IoU": 0.3944875107665805,
+      "Dice": 0.5657813465101915,
+      "edge_nm": 0.5465091529378763
+    },
+    {
+      "condition": "Unseen bowties",
+      "case": "bowtie",
+      "source": "Notebook",
+      "n": 1,
+      "IoU": 0.9953970080552359,
+      "Dice": 0.9976931949250288,
+      "edge_nm": 0.009297839506172838
+    },
+    {
+      "condition": "Unseen bowties",
+      "case": "bowtie 1 nm gap",
+      "source": "Notebook",
+      "n": 1,
+      "IoU": 0.9924568965517241,
+      "Dice": 0.9962141698215251,
+      "edge_nm": 0.011959876543209876
+    },
+    {
+      "condition": "Unseen bowties",
+      "case": "bowtie 1 nm lines",
+      "source": "Notebook",
+      "n": 1,
+      "IoU": 0.5419426048565121,
+      "Dice": 0.7029348604151754,
+      "edge_nm": 0.6903135871953083
+    },
+    {
+      "condition": "Held-out layouts",
+      "case": "lines (run_bo.py)",
+      "source": "run_bo.py",
+      "n": 1,
+      "IoU": 1.0,
+      "Dice": 1.0,
+      "edge_nm": 0.0
+    },
+    {
+      "condition": "Process shift",
+      "case": "lines (run_bo.py)",
+      "source": "run_bo.py",
+      "n": 1,
+      "IoU": 0.38551859099804303,
+      "Dice": 0.556497175141243,
+      "edge_nm": 0.8748202014215628
+    },
+    {
+      "condition": "Unseen bowties",
+      "case": "bowtie 1 nm gap (app)",
+      "source": "Dashboard",
+      "n": 1,
+      "IoU": 0.9924568965517241,
+      "Dice": 0.9962141698215251,
+      "edge_nm": 0.011959876543209876
+    },
+    {
+      "condition": "Held-out layouts",
+      "case": "challenge set, mean (n=12)",
+      "source": "Benchmark set",
+      "n": 12,
+      "IoU": 0.4918792597158814,
+      "Dice": 0.6241702669236724,
+      "edge_nm": 0.6771761436007242
+    },
+    {
+      "condition": "Unseen bowties",
+      "case": "challenge set, mean (n=8)",
+      "source": "Benchmark set",
+      "n": 8,
+      "IoU": 0.9020934275767665,
+      "Dice": 0.9485242746767671,
+      "edge_nm": 0.25532973871900894
+    },
+    {
+      "condition": "Process shift",
+      "case": "challenge set, mean (n=12)",
+      "source": "Benchmark set",
+      "n": 12,
+      "IoU": 0.21323613723017942,
+      "Dice": 0.3152602254991039,
+      "edge_nm": 1.1644075366517905
+    }
+  ],
+  "unet_bo_mean_seconds": 331.35294144275036
+}

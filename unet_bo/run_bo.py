@@ -15,7 +15,9 @@ Examples
     python run_bo.py --observer unet                   # pure surrogate run (no physics in the loop)
 
 Outputs go to results/bo/<family>_<seed>/: history.csv, summary.json,
-best_design.npz, convergence.png and result.png.
+best_design.npz, convergence.png and result.png, plus twinlitho_json/ with the best design in the
+TwinLitho challenge format (inverse.json, forward.json, drive.json, virtual_recipe.json and
+virtual_recipe.csv, as written by TwinLitho_Challenge.ipynb; see twinlitho_export.py).
 """
 import argparse
 import csv
@@ -32,6 +34,7 @@ from design_space import (NOMINAL_DOSE, NOMINAL_PROCESS, PROCESS_NAMES, ProcessS
                           process_variation_offsets)
 from physics import BatchSimulator, default_device
 from surrogate import CONTRAST, PhysicsDevelopModel, RobustIoUObjective, UNetDevelopModel
+from twinlitho_export import export_twinlitho, print_export
 from twinlitho_sim import geometry, metrics
 from unet import load_unet
 
@@ -174,6 +177,17 @@ def main():
     (out_dir / 'summary.json').write_text(json.dumps(summary, indent=2))
     plotting.plot_bo_convergence(h, out_dir / 'convergence.png')
     plotting.plot_bo_result(target, panels, out_dir / 'result.png')
+
+    # ---- TwinLitho challenge JSON (inverse / forward / drive / virtual recipe) ---------------------
+    bo_best = summary['designs']['BO best']
+    meta = {'family': args.family, 'geometry_seed': args.geometry_seed, 'best_evaluation': best + 1,
+            'robust_softIoU_mean': bo_best['twin_mean_softIoU_under_variation'],
+            'robust_softIoU_std': bo_best['twin_std'], 'dose_on_target': bo_best['dose_on_target'],
+            'picked_by_gradient': bool(h['refined'][best]),
+            'digital_twin_best': bo_best['twin_setpoint_hard_mask']}
+    exported = export_twinlitho(out_dir / 'twinlitho_json', target, history.dose[best].astype(float),
+                                history.process[best], args.family, args.geometry_seed, meta)
+    print_export('TwinLitho JSON', exported)
     print(f'Saved results to {out_dir}')
 
 

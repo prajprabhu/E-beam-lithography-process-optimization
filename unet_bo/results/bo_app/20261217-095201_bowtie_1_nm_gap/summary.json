@@ -1,0 +1,41 @@
+{
+  "target": "bowtie, 1 nm gap",
+  "settings": {
+    "n_init": 16,
+    "n_iter": 40,
+    "n_candidates": 256,
+    "n_refine": 8,
+    "refine_steps": 60,
+    "n_samples": 17,
+    "tolerance_scale": 1.0,
+    "xi": 0.01,
+    "seed": 0,
+    "observer": "physics",
+    "fixed": {}
+  },
+  "status": "done",
+  "n_evaluations": 56,
+  "best_evaluation": 17,
+  "best_process": {
+    "core": 0.5,
+    "halo": 11.461708068847656,
+    "fraction": 0.1162794828414917,
+    "gain": 0.8537701964378357,
+    "dx": 0,
+    "dy": 0,
+    "contrast": 20.0
+  },
+  "robust_softIoU_mean": 0.8862401321530342,
+  "robust_softIoU_std": 0.050558049231767654,
+  "picked_by_gradient": true,
+  "digital_twin_best": {
+    "IoU": 0.9924568965517241,
+    "Dice": 0.9962141698215251,
+    "edge_nm": 0.011959876543209876,
+    "soft_IoU": 0.9869252292121944,
+    "extra_px": 0,
+    "missing_px": 7,
+    "unet_vs_twin_softIoU": 0.9873833147879962
+  },
+  "runtime_s": 422.8502564430237
+}

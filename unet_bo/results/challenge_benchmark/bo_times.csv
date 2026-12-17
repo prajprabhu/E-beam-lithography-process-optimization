@@ -1,0 +1,21 @@
+family,seed,target_pixels,seconds,twin_query_seconds,seconds_without_twin_queries,evaluations,seconds_per_evaluation,best_evaluation,picked_by_gradient,robust_softIoU,device
+lines,100,1302,324.14,0.42,323.72,56,5.788,52,True,0.5457,NVIDIA RTX 4500 Ada Generation
+lines,101,1550,321.26,0.18,321.09,56,5.737,17,True,0.6387,NVIDIA RTX 4500 Ada Generation
+lines,102,2142,323.02,0.17,322.85,56,5.768,17,True,0.7393,NVIDIA RTX 4500 Ada Generation
+lines,103,558,324.84,0.16,324.67,56,5.801,56,True,0.3412,NVIDIA RTX 4500 Ada Generation
+dots,100,364,328.88,0.17,328.71,56,5.873,24,True,0.1763,NVIDIA RTX 4500 Ada Generation
+dots,101,425,342.79,0.19,342.6,56,6.121,24,True,0.4656,NVIDIA RTX 4500 Ada Generation
+dots,102,975,346.2,0.19,346.01,56,6.182,33,True,0.5316,NVIDIA RTX 4500 Ada Generation
+dots,103,91,347.34,0.18,347.16,56,6.203,45,True,0.044,NVIDIA RTX 4500 Ada Generation
+rings,100,1547,352.78,0.19,352.59,56,6.3,18,True,0.5266,NVIDIA RTX 4500 Ada Generation
+rings,101,1891,354.53,0.2,354.33,56,6.331,17,True,0.6208,NVIDIA RTX 4500 Ada Generation
+rings,102,2448,326.67,0.16,326.51,56,5.833,17,True,0.6917,NVIDIA RTX 4500 Ada Generation
+rings,103,731,325.07,0.17,324.9,56,5.805,45,True,0.3712,NVIDIA RTX 4500 Ada Generation
+bowtie,200,886,326.63,0.19,326.44,56,5.833,17,True,0.8383,NVIDIA RTX 4500 Ada Generation
+bowtie,201,899,320.8,0.19,320.61,56,5.729,17,True,0.8391,NVIDIA RTX 4500 Ada Generation
+bowtie,202,866,320.45,0.17,320.28,56,5.722,17,True,0.8349,NVIDIA RTX 4500 Ada Generation
+bowtie,203,875,318.19,0.18,318.0,56,5.682,17,True,0.8378,NVIDIA RTX 4500 Ada Generation
+bowtie,204,875,318.41,0.15,318.25,56,5.686,17,True,0.8353,NVIDIA RTX 4500 Ada Generation
+bowtie,205,865,320.0,0.17,319.83,56,5.714,17,True,0.8366,NVIDIA RTX 4500 Ada Generation
+bowtie,206,865,321.17,0.17,321.0,56,5.735,17,True,0.8359,NVIDIA RTX 4500 Ada Generation
+bowtie,207,889,322.61,0.17,322.45,56,5.761,17,True,0.8379,NVIDIA RTX 4500 Ada Generation

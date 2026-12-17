@@ -16,6 +16,7 @@ python physics.py          # check: batched simulator == notebook simulator (non
 python train_unet.py       # generate data, train, then test (test + unseen bowties)
 python evaluate_unet.py    # re-run testing on a saved checkpoint
 python run_bo.py           # Bayesian optimisation (see --help); run_bo.ipynb runs all 4 families
+python bo_app.py           # interactive dashboard at http://localhost:8050 (see below)
 ```
 
 ## Pipeline
@@ -105,8 +106,29 @@ Then `EI = (f_best − μ − ξ)·Φ(z) + σ·φ(z)`, with `z = (f_best − μ 
 | `surrogate.py` | U-Net and physics soft-development models; robust soft-IoU objective (μ, σ, gradients) |
 | `bayes_opt.py` | Expected Improvement and the image BO loop with gradient refinement |
 | `run_bo.py` | Command-line entry point; verification against the physics twin; plots |
-| `run_bo.ipynb` | One BO run per geometry family, checked with the reference TwinLitho model |
+| `run_bo.ipynb` | One BO run per geometry family, checked with the reference TwinLitho model; 1 nm-gap bowtie and bowtie of 1 nm lines |
+| `targets.py` | Target layouts: library families, centred bowtie with a set gap (optionally line-filled wings), uploaded images / .npy |
+| `bo_app.py` | Interactive BO dashboard (local web app, standard library only) |
+| `twinlitho_v2.py` | TwinLitho v2.0 engine, copied verbatim from TwinLitho_Challenge.ipynb (cell 24) |
+| `twinlitho_export.py` | Writes a BO design in the challenge JSON format (inverse / forward / drive / virtual_recipe .json + recipe .csv); `python twinlitho_export.py [--missing-only]` exports every saved BO result (run_bo.py, dashboard, notebook) |
 | `plotting.py` | Figures |
 
 Outputs: `checkpoints/unet_best.pth`, `results/unet_training/`,
-`results/unet_eval/`, `results/bo/<family>_<seed>/`, `results/bo_notebook/`.
+`results/unet_eval/`, `results/bo/<family>_<seed>/` (with `twinlitho_json/`), `results/bo_notebook/` (with
+`twinlitho_json/<design>/`), `results/bo_app/<run>/`.
+
+## Interactive dashboard (`bo_app.py`)
+
+`python bo_app.py` loads the U-Net once and serves a page at http://localhost:8050 (`--port`, `--host`).
+
+* **Target**: a library layout (family + seed), a centred bowtie with a chosen tip gap (wings solid or filled with
+  lines of chosen width / space), or an uploaded image or `.npy` mask (resized to 80 × 80 px, thresholded, optional invert).
+* **Run BO** with the usual settings (initial designs, iterations, pool size, refinement, K, tolerance scale, ξ,
+  observer, seed, optional dx = dy = 0). The page refreshes live:
+  * convergence: observed 1 − soft IoU, best so far, U-Net mean ± std (click a point to inspect that design);
+  * acquisition function per iteration: chosen dose map, ∂ log EI / ∂ dose per pixel, EI over a 2-D slice of any
+    two process parameters, and the candidate pool (μ vs σ coloured by EI);
+  * digital-twin check of the best or selected design (target, dose, exposure, hard pattern with extra / missing
+    pixels, U-Net prediction).
+* At the end of a run (or after Stop) the PNGs, `summary.json` and `best_dose_map.npz` are saved to `results/bo_app/<run>/`.
+
