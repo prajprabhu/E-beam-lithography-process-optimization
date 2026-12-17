@@ -99,6 +99,7 @@
   "our_bo_cases": [
     {
       "condition": "Held-out layouts",
+      "category": "lines",
       "case": "lines",
       "source": "Notebook",
       "n": 1,
@@ -108,6 +109,7 @@
     },
     {
       "condition": "Process shift",
+      "category": "lines",
       "case": "lines",
       "source": "Notebook",
       "n": 1,
@@ -117,6 +119,7 @@
     },
     {
       "condition": "Held-out layouts",
+      "category": "dots",
       "case": "dots",
       "source": "Notebook",
       "n": 1,
@@ -126,6 +129,7 @@
     },
     {
       "condition": "Process shift",
+      "category": "dots",
       "case": "dots",
       "source": "Notebook",
       "n": 1,
@@ -135,6 +139,7 @@
     },
     {
       "condition": "Held-out layouts",
+      "category": "rings",
       "case": "rings",
       "source": "Notebook",
       "n": 1,
@@ -144,6 +149,7 @@
     },
     {
       "condition": "Process shift",
+      "category": "rings",
       "case": "rings",
       "source": "Notebook",
       "n": 1,
@@ -153,6 +159,7 @@
     },
     {
       "condition": "Unseen bowties",
+      "category": "bowtie",
       "case": "bowtie",
       "source": "Notebook",
       "n": 1,
@@ -162,6 +169,7 @@
     },
     {
       "condition": "Unseen bowties",
+      "category": "bowtie 1 nm gap",
       "case": "bowtie 1 nm gap",
       "source": "Notebook",
       "n": 1,
@@ -171,6 +179,7 @@
     },
     {
       "condition": "Unseen bowties",
+      "category": "bowtie 1 nm lines",
       "case": "bowtie 1 nm lines",
       "source": "Notebook",
       "n": 1,
@@ -180,6 +189,7 @@
     },
     {
       "condition": "Held-out layouts",
+      "category": "lines",
       "case": "lines (run_bo.py)",
       "source": "run_bo.py",
       "n": 1,
@@ -189,6 +199,7 @@
     },
     {
       "condition": "Process shift",
+      "category": "lines",
       "case": "lines (run_bo.py)",
       "source": "run_bo.py",
       "n": 1,
@@ -198,6 +209,7 @@
     },
     {
       "condition": "Unseen bowties",
+      "category": "bowtie 1 nm gap",
       "case": "bowtie 1 nm gap (app)",
       "source": "Dashboard",
       "n": 1,
@@ -207,6 +219,7 @@
     },
     {
       "condition": "Held-out layouts",
+      "category": "challenge set",
       "case": "challenge set, mean (n=12)",
       "source": "Benchmark set",
       "n": 12,
@@ -216,6 +229,7 @@
     },
     {
       "condition": "Unseen bowties",
+      "category": "challenge set",
       "case": "challenge set, mean (n=8)",
       "source": "Benchmark set",
       "n": 8,
@@ -225,6 +239,7 @@
     },
     {
       "condition": "Process shift",
+      "category": "challenge set",
       "case": "challenge set, mean (n=12)",
       "source": "Benchmark set",
       "n": 12,

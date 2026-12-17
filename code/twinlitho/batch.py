@@ -5,7 +5,7 @@ Computes exposure = gain * shift(PSF * dose_map, dx, dy) for a whole batch of
 `twinlitho.sim.TwinLitho.forward` exactly (same truncated Gaussian kernels,
 zero padding, axis order and integer shift); run this file to check:
 
-    python -m twinlitho.batch      # from the project root
+    python -m twinlitho.batch      # from the code/ folder
 """
 import math
 

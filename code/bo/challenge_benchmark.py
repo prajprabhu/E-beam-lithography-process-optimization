@@ -7,7 +7,7 @@ Three conditions, exactly as in Challenge_statement/TwinLitho_Challenge.ipynb (c
                        shifted one (core 1.35 nm, gain 0.87, drift (4, 0) px)
 Nominal process = SEM PMMA/Si with drift (2, -1) px. IoU = hard developed pattern (E >= 1) vs target.
 
-Steps (each resumable; results in results/challenge_benchmark/), run from the project root:
+Steps (each resumable; results in results/challenge_benchmark/), run from the code/ folder:
     python -m bo.challenge_benchmark bo         # U-Net BO plan for the 20 layouts (~5 min each on a GPU)
     python -m bo.challenge_benchmark accuracy   # panel A: U-Net vs twin IoU per condition and data split
     python -m bo.challenge_benchmark plot       # two-panel figure iou_benchmark.png
@@ -21,7 +21,7 @@ U-Net BO here plans the dose map only: all 7 process parameters are held at the 
 values (the planner may not change the process), and the BO's process-variation uncertainty is the
 same as elsewhere (K = 17 perturbations within the tolerances). The shifted process is never seen by
 the planner. Reference rows for Uniform, Physics 35, ML and ML + refine 5 come from the challenge
-notebook's Challenge_statement/results/benchmark.csv (the 128 records behind slide 9).
+notebook's Challenge_statement/Baseline_results/benchmark.csv (the 128 records behind slide 9).
 """
 import argparse
 import csv
@@ -308,18 +308,21 @@ def our_bo_cases():
     rows = []
     for label, source, fam, target, dose, process in cases:
         cond = 'Unseen bowties' if fam == 'bowtie' else 'Held-out layouts'
-        rows.append(dict(condition=cond, case=label, source=source, n=1, **twin_iou(target, dose, process)))
+        cat = ('bowtie 1 nm lines' if '1 nm lines' in label else 'bowtie 1 nm gap' if '1 nm gap' in label else fam)
+        rows.append(dict(condition=cond, category=cat, case=label, source=source, n=1,
+                         **twin_iou(target, dose, process)))
         if cond == 'Held-out layouts':
-            rows.append(dict(condition='Process shift', case=label, source=source, n=1,
+            rows.append(dict(condition='Process shift', category=cat, case=label, source=source, n=1,
                              **twin_iou(target, dose, shifted_process(process))))
     for cond in CONDITIONS:                      # challenge benchmark sets, planned at nominal
         b = [r for r in bo_rows() if r['split'] == cond]
         if b:
-            rows.append(dict(condition=cond, case=f'challenge set, mean (n={len(b)})', source='Benchmark set', n=len(b),
+            rows.append(dict(condition=cond, category='challenge set', case=f'challenge set, mean (n={len(b)})',
+                             source='Benchmark set', n=len(b),
                              IoU=float(np.mean([r['IoU'] for r in b])), Dice=float(np.mean([r['Dice'] for r in b])),
                              edge_nm=float(np.nanmean([r['edge_nm'] for r in b]))))
     with open(OUT / 'our_bo_cases.csv', 'w', newline='') as fh:
-        w = csv.DictWriter(fh, fieldnames=['condition', 'case', 'source', 'n', 'IoU', 'Dice', 'edge_nm'])
+        w = csv.DictWriter(fh, fieldnames=['condition', 'category', 'case', 'source', 'n', 'IoU', 'Dice', 'edge_nm'])
         w.writeheader()
         w.writerows(rows)
     return rows
@@ -333,10 +336,41 @@ INK, INK2, GRID = '#1f1f1f', '#5c5c5c', '#e3e3e3'
 # Panel A uses slots 1-3, panel B slots 4-7, so no hue means two different things in one figure.
 SPLIT_COLORS = {'train': '#257de0', 'val': '#f47230', 'test': '#00b894'}
 SPLIT_NAMES = {'train': 'Train', 'val': 'Validation', 'test': 'Test'}
-BO_COLOR = '#6a4ce2'   # one series in panel B: a single hue, no legend (slot 7, distinct from panel A's slots 1-3)
+# Panel B: one colour per target category, slots 4-7 (panel A / Fig. 7 already use slots 1-3 for the data splits);
+# the challenge set is an aggregate over another set of layouts, so it gets a neutral grey. The two special
+# bowties share the bowtie hue and are told apart by hatching (and the legend), not by colour alone.
+CATEGORY_STYLE = {
+    'lines': dict(color='#f2a600', label='lines'),
+    'dots': dict(color='#ee7fac', label='dots'),
+    'rings': dict(color='#008a17', label='rings'),
+    'bowtie': dict(color='#6a4ce2', label='bowtie (mean, without 1 nm lines)'),
+    'bowtie 1 nm gap': dict(color='#6a4ce2', hatch='////', label='bowtie, 1 nm gap'),
+    'bowtie 1 nm lines': dict(color='#6a4ce2', hatch='xxxx', label='bowtie, 1 nm lines in wings'),
+    'challenge set': dict(color='#8c8c8c', label='challenge set (mean)'),
+}
+GROUP_CATEGORIES = {'Held-out layouts': ['lines', 'dots', 'rings', 'challenge set'],
+                    'Unseen bowties': ['bowtie', 'bowtie 1 nm gap', 'bowtie 1 nm lines', 'challenge set'],
+                    'Process shift': ['lines', 'dots', 'rings', 'challenge set']}
 
 
-def _style(ax, title=None, subtitle=None, fs=1.0):
+def category_bars(cases):
+    """{condition: [(category, mean IoU, n runs)]}. Means over all our runs of a category, whatever produced
+    them (notebook, run_bo.py, dashboard); the bowtie mean includes the 1 nm-gap runs and leaves out the bowtie
+    with 1 nm lines in its wings; the challenge set is the mean over its layouts."""
+    out = {}
+    for cond, cats in GROUP_CATEGORIES.items():
+        bars = []
+        for cat in cats:
+            members = ('bowtie', 'bowtie 1 nm gap') if cat == 'bowtie' else (cat,)
+            rows = [r for r in cases if r['condition'] == cond and r['category'] in members]
+            if rows:
+                n = sum(r['n'] for r in rows)
+                bars.append((cat, sum(r['IoU'] * r['n'] for r in rows) / n, len(rows) if cat != 'challenge set' else n))
+        out[cond] = bars
+    return out
+
+
+def _style(ax, title=None, subtitle=None, fs=1.0, lift=0.0):
     ax.set_ylim(0, 1.1)
     ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
     ax.yaxis.grid(True, color=GRID, lw=0.8)
@@ -346,9 +380,9 @@ def _style(ax, title=None, subtitle=None, fs=1.0):
     ax.spines['bottom'].set_color('#c2c2c2')
     ax.tick_params(axis='y', length=0, labelsize=8.5 * fs, labelcolor=INK2)
     if title:
-        ax.text(0, 1.22, title, transform=ax.transAxes, fontsize=12.5 * fs, fontweight='bold', color=INK, va='bottom')
+        ax.text(0, 1.22 + lift, title, transform=ax.transAxes, fontsize=12.5 * fs, fontweight='bold', color=INK, va='bottom')
     if subtitle:
-        ax.text(0, 1.15, subtitle, transform=ax.transAxes, fontsize=9 * fs, color=INK2, va='bottom')
+        ax.text(0, 1.15 + lift, subtitle, transform=ax.transAxes, fontsize=9 * fs, color=INK2, va='bottom')
 
 
 def _legend(ax, ncol, fs=1.0):
@@ -375,30 +409,31 @@ def draw_unet_panel(ax, acc, fs=1.0):
     _legend(ax, 3, fs)
 
 
-def draw_bo_panel(ax, cases, fs=1.0, group_y=-0.42):
-    """Panel B: IoU of every BO case, grouped by challenge condition, colour = where the run came from."""
-    x, pos, ticks, labels = 0.0, [], [], []
+def draw_bo_panel(ax, cases, fs=1.0, legend_ncol=4):
+    """Panel B: mean IoU per target category, grouped by challenge condition; colour = category."""
+    bars, x, centres = category_bars(cases), 0.0, []
     for cond in CONDITIONS:
-        group = [r for r in cases if r['condition'] == cond]
         start = x
-        for r in group:
-            ax.bar(x, r['IoU'], width=0.78, color=BO_COLOR, edgecolor='white',
-                   linewidth=1.2 * fs, zorder=2)
-            ax.text(x, r['IoU'] + 0.015, f"{r['IoU']:.3f}", ha='center', va='bottom', fontsize=7.2 * fs, color=INK)
-            ticks.append(x)
-            labels.append(r['case'])
+        for cat, iou, n in bars[cond]:
+            st = CATEGORY_STYLE[cat]
+            ax.bar(x, iou, width=0.86, color=st['color'], hatch=st.get('hatch'), edgecolor='white',
+                   linewidth=1.0 * fs, zorder=2)
+            ax.text(x, iou + 0.015, f'{iou:.3f}', ha='center', va='bottom', fontsize=7.2 * fs, color=INK)
             x += 1
-        if group:
-            pos.append(((start + x - 1) / 2, cond))
-        x += 0.9
-    ax.set_xticks(ticks)
-    ax.set_xticklabels(labels, rotation=35, ha='right', fontsize=7.8 * fs, color=INK2)
-    ax.tick_params(axis='x', length=0, pad=2)
-    ax.set_xlim(-0.6, x - 0.9 + 0.6 - 1)
-    for xc, cond in pos:
-        ax.text(xc, group_y, cond, transform=ax.get_xaxis_transform(), ha='center', va='top', fontsize=10 * fs,
-                fontweight='bold', color=INK)
+        centres.append((start + x - 1) / 2)
+        x += 0.8
+    ax.set_xticks(centres)
+    ax.set_xticklabels(CONDITIONS, fontsize=10 * fs, color=INK, fontweight='bold')
+    ax.tick_params(axis='x', length=0, pad=4)
+    ax.set_xlim(-0.7, x - 0.8 - 0.3)
     ax.set_ylabel('IoU (twin pattern vs target)', fontsize=9 * fs, color=INK2)
+    import matplotlib.patches as mpatches
+    handles = [mpatches.Patch(facecolor=CATEGORY_STYLE[c]['color'], hatch=CATEGORY_STYLE[c].get('hatch'),
+                              edgecolor='white', label=CATEGORY_STYLE[c]['label'])
+               for c in ('lines', 'dots', 'rings', 'challenge set', 'bowtie', 'bowtie 1 nm gap', 'bowtie 1 nm lines')]
+    ax.legend(handles=handles, ncol=legend_ncol, loc='lower left', bbox_to_anchor=(0, 1.0), frameon=False,
+              fontsize=8.2 * fs, handlelength=1.6, handleheight=1.1, columnspacing=1.2, handletextpad=0.4,
+              borderaxespad=0.2)
 
 
 def plot():
@@ -418,19 +453,20 @@ def plot():
     n_bo = sum(r['n'] for r in cases if r['source'] == 'Benchmark set' and r['condition'] != 'Process shift')
 
     # Combined two-panel figure.
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5.8), gridspec_kw={'width_ratios': [4, 6], 'wspace': 0.14})
-    fig.subplots_adjust(left=0.05, right=0.99, top=0.80, bottom=0.40)
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5.4), gridspec_kw={'width_ratios': [4, 6], 'wspace': 0.14})
+    fig.subplots_adjust(left=0.05, right=0.99, top=0.68, bottom=0.25)
     draw_unet_panel(axes[0], acc)
-    _style(axes[0], 'A  U-Net surrogate vs digital twin', 'IoU of predicted vs twin-developed pattern, per data split')
-    draw_bo_panel(axes[1], cases, group_y=-0.52)
+    _style(axes[0], 'A  U-Net surrogate vs digital twin', 'IoU of predicted vs twin-developed pattern, per data split',
+           lift=0.07)
+    draw_bo_panel(axes[1], cases, legend_ncol=4)
     _style(axes[1], 'B  Our U-Net BO runs',
-           'IoU of the digital-twin pattern vs target (higher is better); challenge layouts show the mean')
-    note = ('Conditions as in the challenge (slide 8). Held-out layouts: BO cases on the trained families; unseen bowties: '
-            'bowtie cases (never in training); process shift: the held-out cases scored after the challenge shift '
-            '(core +0.25 nm, gain x0.87, drift +(2, 1) px) is applied to their BO process. Notebook, run_bo.py and '
-            'dashboard runs optimise dose and process; challenge layouts are the benchmark sets of slide 8 (12 held-out, 8 bowties) '
-            f'with the dose planned at the nominal process ({n_bo}/20 done). lines 2026 (run_bo.py) and the dashboard bowtie '
-            'repeat notebook cases with the same target and seed and reproduce them exactly. '
+           'Mean IoU of the digital-twin pattern vs target, per target category (higher is better)', lift=0.07)
+    note = ('Conditions as in the challenge (slide 8). Panel B: each bar is the mean over all our BO runs of that category '
+            '(notebook, command line and dashboard); the bowtie mean leaves out the bowtie with 1 nm lines in its wings. '
+            'Our runs optimise dose and process; process shift scores the held-out designs after core +0.25 nm, '
+            'gain x0.87 and drift +(2, 1) px are applied to their BO process. Challenge set: the slide 8 layouts '
+            f'(12 held-out, 8 bowties; {n_bo}/20 done), dose planned at the nominal process and scored with the '
+            'challenge shift. '
             f'Panel A: 300 dose maps per split and condition, mean over the {min(ns)} to {max(ns)} with a developed '
             'pattern (bowtie never in training).')
     fig.text(0.05, 0.015, textwrap.fill(note, 215), fontsize=7.6, color=INK2, va='bottom')
@@ -443,14 +479,14 @@ def plot():
     draw_unet_panel(ax, acc, fs=0.72)
     _style(ax, fs=0.72)
     ax.set_ylim(0, 1.2)
-    fig.savefig(OUT / 'fig_unet_conditions.png', dpi=300)
+    fig.savefig(OUT / 'fig_unet_conditions.png', dpi=300, bbox_inches='tight', pad_inches=0.02)
     plt.close(fig)
 
-    fig, ax = plt.subplots(figsize=(7.0, 3.0))
-    fig.subplots_adjust(left=0.065, right=0.995, top=0.95, bottom=0.40)
-    draw_bo_panel(ax, cases, fs=0.78, group_y=-0.58)
+    fig, ax = plt.subplots(figsize=(7.0, 2.3))
+    fig.subplots_adjust(left=0.065, right=0.995, top=0.80, bottom=0.12)
+    draw_bo_panel(ax, cases, fs=0.78, legend_ncol=4)
     _style(ax, fs=0.78)
-    fig.savefig(OUT / 'fig_bo_conditions.png', dpi=300)
+    fig.savefig(OUT / 'fig_bo_conditions.png', dpi=300, bbox_inches='tight', pad_inches=0.02)
     plt.close(fig)
 
     summary_table(bench)

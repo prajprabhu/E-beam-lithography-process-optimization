@@ -15,7 +15,7 @@ for
 and saves example predictions and IoU histograms.
 
 Usage:
-    python -m unet.evaluate [--checkpoint unet/checkpoints/unet_best.pth]      # from the project root
+    python -m unet.evaluate [--checkpoint unet/checkpoints/unet_best.pth]      # from the code/ folder
 """
 import argparse
 import json

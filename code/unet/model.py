@@ -109,7 +109,7 @@ class DoseProcessUNet(nn.Module):
 def load_unet(checkpoint_path=None, device=None):
     """Rebuild the surrogate from a checkpoint written by unet/train.py; returns (model, checkpoint).
 
-    Defaults: unet/checkpoints/unet_best.pth, on the GPU if one is available."""
+    Defaults: code/unet/checkpoints/unet_best.pth, on the GPU if one is available."""
     if checkpoint_path is None:
         from unet.config import DEFAULT_CHECKPOINT
         checkpoint_path = DEFAULT_CHECKPOINT

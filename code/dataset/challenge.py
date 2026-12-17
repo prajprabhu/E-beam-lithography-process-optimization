@@ -20,7 +20,7 @@ CONDITIONS = ('Held-out layouts', 'Unseen bowties', 'Process shift')
 CONDITION_CASES = {'Held-out layouts': TEST_CASES, 'Unseen bowties': UNSEEN_CASES, 'Process shift': TEST_CASES}
 NOMINAL = Process(pitch=PITCH, dx=2, dy=-1)                       # SEM PMMA/Si, challenge cell 4
 SHIFTED = replace(NOMINAL, dx=4, dy=0, gain=0.87, core=1.35)      # challenge cell 18
-CHALLENGE_CSV = CHALLENGE_DIR / 'results' / 'benchmark.csv'       # the 128 records behind slide 9
+CHALLENGE_CSV = CHALLENGE_DIR / 'Baseline_results' / 'benchmark.csv'       # the 128 records behind slide 9
 
 
 def challenge_target(family, seed, size=SIZE, pitch=PITCH):

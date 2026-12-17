@@ -1,7 +1,9 @@
 """Interactive dashboard for the U-Net-surrogate Bayesian optimisation (local web app, no extra packages).
 
     conda activate twinlitho
+    cd code                          # or use launch_app.sh / launch_app.bat in the repository root
     python -m bo.app                 # then open http://localhost:8050 in a browser
+    python -m bo.app --open          # and open it in the default browser
     python -m bo.app --port 8060     # other port; --host 0.0.0.0 to reach it from another machine
 
 In the browser:
@@ -42,7 +44,7 @@ import torch  # noqa: E402
 from bo.bayes_opt import ImageBO, expected_improvement, expected_improvement_torch  # noqa: E402
 from bo.config import (BO_LOCAL_DOSE_SIGMA, BO_LOCAL_PROCESS_SIGMA, BO_N_CANDIDATES, BO_N_INIT, BO_N_ITER,
                        BO_N_REFINE, BO_REFINE_LR, BO_REFINE_STEPS, BO_XI, N_PROCESS_SAMPLES)
-from twinlitho.config import DOSE_CAP, PITCH, RESULTS_DIR, SIZE
+from twinlitho.config import DOSE_CAP, PITCH, PROJECT_DIR, RESULTS_DIR, SIZE
 from unet.config import DEFAULT_CHECKPOINT
 from bo.design_space import (NOMINAL_DOSE, NOMINAL_PROCESS, PROCESS_NAMES, PROCESS_SPECS, SPEC_BY_NAME,
                              ProcessSpace, process_variation_offsets)
@@ -448,14 +450,18 @@ def save_run():
     meta = {k: summary[k] for k in ('target', 'best_evaluation', 'robust_softIoU_mean', 'robust_softIoU_std',
                                     'picked_by_gradient', 'digital_twin_best')}
     export_twinlitho(out / 'twinlitho_json', S.target, tw['dose'], h['process'][best], meta=meta)
+    shown = out.relative_to(PROJECT_DIR) if out.is_relative_to(PROJECT_DIR) else out   # no local paths in the page
     with S.lock:
-        S.out_dir = str(out)
-    S.add_log(f'Saved to {out}')
+        S.out_dir = str(shown)
+    S.add_log(f'Saved to {shown}')
 
 
 # ----------------------------------------------------------------------------------------------------
 # State for the page
 # ----------------------------------------------------------------------------------------------------
+TARGET_FORM = {'source': 'bowtie', 'gap_nm': 1, 'lines': False}   # form values of the loaded target
+
+
 def finite(v):
     v = float(v)
     return v if math.isfinite(v) else None
@@ -464,7 +470,7 @@ def finite(v):
 def state_json():
     with S.lock:
         st = {'status': S.status, 'error': S.error, 'target_name': S.target_name, 'settings': S.settings,
-              'log': S.log[-60:], 'out_dir': S.out_dir,
+              'target_form': dict(TARGET_FORM), 'log': S.log[-60:], 'out_dir': S.out_dir,
               'elapsed': (S.t_end or time.time()) - S.t0 if S.t0 else 0,
               'n_iter_done': len(S.iters),
               'iterations': [{'iteration': r['iteration'], 'eval_index': r['eval_index'], 'refined': r['refined'],
@@ -559,6 +565,8 @@ class Handler(BaseHTTPRequestHandler):
             path = urlparse(self.path).path
             if path == '/api/target':
                 src = body.get('source')
+                TARGET_FORM.clear()
+                TARGET_FORM.update({k: v for k, v in body.items() if k not in ('data', 'filename')})
                 if src == 'library':
                     fam, seed = body['family'], int(body['seed'])
                     S.set_target(library_target(fam, seed), f'{fam} (seed {seed})')
@@ -635,7 +643,7 @@ pre{background:#0f1420;color:#cfd8e6;font-size:11.5px;padding:10px;border-radius
   <div class="tabs"><button data-t="bowtie" class="on">Bowtie</button><button data-t="library">Library</button><button data-t="upload">Upload</button></div>
   <div id="t-bowtie">
    <label>Tip gap (nm, even number of 0.5 nm px)</label><input id="gap" type="number" step="1" min="1" value="1">
-   <label style="margin-top:8px"><input id="lines" type="checkbox" checked>Fill wings with lines</label>
+   <label style="margin-top:8px"><input id="lines" type="checkbox">Fill wings with lines</label>
    <div class="row"><div><label>Line width (nm)</label><input id="line" type="number" step="0.5" min="0.5" value="1"></div>
    <div><label>Space (nm)</label><input id="space" type="number" step="0.5" min="0.5" value="1"></div></div>
   </div>
@@ -830,6 +838,21 @@ async function poll(){
   if(st.n_iter_done!==lastIter){ lastIter=st.n_iter_done; updateAcq(false); }
 }
 
+// Show the target and settings of the current run (after a reload or in a second tab), not the defaults.
+function restoreForm(s){
+  const tf=s.target_form||{};
+  if(tf.source==='bowtie'||tf.source==='library'){
+    document.querySelector(`.tabs button[data-t="${tf.source}"]`).click();
+    if(tf.source==='bowtie'){ $('gap').value=tf.gap_nm; $('lines').checked=!!tf.lines;
+      if(tf.line_nm) $('line').value=tf.line_nm; if(tf.space_nm) $('space').value=tf.space_nm; }
+    else { $('family').value=tf.family; $('gseed').value=tf.seed; }
+  }
+  const set=s.settings; if(!set) return;
+  ['n_init','n_iter','n_candidates','n_refine','refine_steps','n_samples','tolerance_scale','xi','seed']
+    .forEach(k=>{ if(set[k]!==undefined && $(k)) $(k).value=set[k]; });
+  $('observer').value=set.observer; $('fix_drift').checked=!!(set.fixed&&('dx' in set.fixed));
+}
+
 (async()=>{
   meta=await api('/api/meta');
   $('ckpt').textContent=meta.checkpoint;
@@ -837,6 +860,7 @@ async function poll(){
   for(const k in meta.defaults) if($(k)) $(k).value=meta.defaults[k];
   const opts=meta.process.map(p=>`<option>${p.name}</option>`).join(''); $('ax').innerHTML=$('ay').innerHTML=opts;
   $('ax').value='halo'; $('ay').value='fraction';
+  try{ restoreForm(await api('/api/state')); }catch(e){}
   refreshTarget(); poll(); setInterval(poll,1500);
 })();
 </script></body></html>"""
@@ -847,6 +871,7 @@ def main():
     ap.add_argument('--host', default='127.0.0.1')
     ap.add_argument('--port', type=int, default=8050)
     ap.add_argument('--checkpoint', default=str(DEFAULT_CHECKPOINT))
+    ap.add_argument('--open', action='store_true', help='open the dashboard in the default web browser')
     args = ap.parse_args()
 
     device = default_device()
@@ -857,8 +882,11 @@ def main():
                       f"{device} · grid {SIZE}×{SIZE} px @ {PITCH} nm")
     print(MODELS['info'])
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f'BO dashboard on http://{"localhost" if args.host in ("127.0.0.1", "0.0.0.0") else args.host}:{args.port}'
-          '  (Ctrl+C to quit)')
+    url = f'http://{"localhost" if args.host in ("127.0.0.1", "0.0.0.0") else args.host}:{args.port}'
+    print(f'BO dashboard on {url}  (Ctrl+C to quit)')
+    if args.open:                                # the server is listening, so the page loads at once
+        import webbrowser
+        threading.Timer(0.5, webbrowser.open, args=(url,)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

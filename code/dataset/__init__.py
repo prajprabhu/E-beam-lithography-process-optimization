@@ -1,7 +1,7 @@
 """Datasets: synthetic U-Net train / val / test / unseen splits, BO target layouts, the challenge benchmark set.
 
     from dataset import load_or_generate, LithoDataset, library_target, bowtie_lines, challenge_targets
-    data = load_or_generate('train', 12000)       # cached in unet/data/
+    data = load_or_generate('train', 12000)       # cached in code/unet/data/
     targets = challenge_targets('Unseen bowties')  # {(family, seed): 80 x 80 mask}
 
 Modules

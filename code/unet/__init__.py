@@ -1,7 +1,7 @@
 """U-Net surrogate of the digital twin: architecture, encoding, training, evaluation, BO surrogate.
 
     from unet import load_unet, UNetDevelopModel, RobustIoUObjective
-    model, ckpt = load_unet()                     # unet/checkpoints/unet_best.pth
+    model, ckpt = load_unet()                     # code/unet/checkpoints/unet_best.pth
     objective = RobustIoUObjective(UNetDevelopModel(model, ckpt), target, offsets)
 
 Modules

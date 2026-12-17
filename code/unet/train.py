@@ -9,7 +9,7 @@ Steps
   4. Test it on the test split and the unseen bowtie split (unet/evaluate.py).
 
 Usage:
-    python -m unet.train --epochs 40 --batch-size 64      # from the project root
+    python -m unet.train --epochs 40 --batch-size 64      # from the code/ folder
 """
 import argparse
 import json

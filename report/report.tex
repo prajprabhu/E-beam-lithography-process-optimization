@@ -11,21 +11,24 @@
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdfauthor={Prajakta Prabhune, PhD}, pdftitle={U-Net surrogate-driven Bayesian optimisation of a dose map and process for electron-beam lithography}}
 \usepackage{titlesec}
+\usepackage{balance}                % equal column heights on the last page
 
-\titlespacing*{\section}{0pt}{5pt}{2pt}
-\titlespacing*{\subsection}{0pt}{3pt}{1pt}
+\titlespacing*{\section}{0pt}{5pt plus 3pt}{2pt}
+\titlespacing*{\subsection}{0pt}{3pt plus 2pt}{1pt}
 \titleformat*{\section}{\normalsize\bfseries}
 \titleformat*{\subsection}{\small\bfseries}
 \setlength{\parskip}{0pt}
-\setlength{\textfloatsep}{6pt}
-\setlength{\floatsep}{5pt}
-\setlength{\dbltextfloatsep}{6pt}
-\setlength{\intextsep}{4pt}
+\setlength{\textfloatsep}{6pt plus 4pt}
+\setlength{\floatsep}{5pt plus 3pt}
+\setlength{\dbltextfloatsep}{6pt plus 4pt}
+\setlength{\intextsep}{4pt plus 3pt}
 \setlist{nosep,leftmargin=*}
-\raggedbottom
-\graphicspath{{figures/}{../results/}{../unet/results/}}
+\flushbottom                       % both columns end on the same line on every page
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}\renewcommand{\dbltopfraction}{0.9}\renewcommand{\dblfloatpagefraction}{0.8}
+\graphicspath{{figures/}{../results/}{../code/unet/results/}}
 
-\title{\vspace{-0.45in}\Large U-Net surrogate-driven Bayesian optimisation of a dose map and process\\for electron-beam lithography \\[2pt]
+\title{\vspace{-0.38in}\Large U-Net surrogate-driven Bayesian optimisation of a dose map and process\\for electron-beam lithography \\[2pt]
 \normalsize Machine Learning for Microscopy Hackathon, TwinLitho Challenge 3.21}
 \author{\vspace{-0.32in}\normalsize Prajakta Prabhune, PhD\vspace{-0.05in}}
 \date{}
@@ -69,7 +72,7 @@ E(\mathbf r)=g\,(K*D)(\mathbf r-\boldsymbol\Delta).
 The first two steps are linear in $D$ and the soft development is a sigmoid, so $D\mapsto\hat P$ is smooth; only the hard threshold has zero gradient almost everywhere. Scattering also low-pass filters the dose: the per-pixel random map in Fig.~\ref{fig:steps} ($\pm1.16$) gives nearly the same exposure as a smoothed one, which is why many dose maps print the same pattern. With the uniform notebook dose the exposure is 1.33 inside the bowtie but 0.74 on its edge pixels, so tips and edges are lost (IoU 0.65); a higher uniform dose overexposes the flat sides, and the 1\,nm drift shifts the whole pattern (IoU 0.74). The BO optimum (IoU 0.995) owes most of its gain to the process: the sharpest core, no drift and the highest contrast, with a mean dose of 2.68; its edge and interior doses are equal (2.64 and 2.65).
 
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \begin{tikzpicture}[
   font=\scriptsize, node distance=1.6mm and 2.4mm,
@@ -165,7 +168,7 @@ Each design is also exported in the challenge's JSON formats with its v2.0 engin
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.92\textwidth]{challenge_benchmark/fig_bo_conditions.png}
-\caption{Digital-twin IoU of the BO-optimised designs in the three challenge conditions. Our targets are scored once each; \emph{challenge set} bars are means over the challenge test layouts (Table~\ref{tab:bench}). \emph{lines (run\_bo.py)} and \emph{bowtie 1\,nm gap (app)} repeat the notebook runs from the command line and the dashboard. Under the process shift, $\sigma_c$ grows by 0.25\,nm, the gain drops by 13\%, and the drift changes by $(+2,+1)$\,px for our targets and as on slide 8 for the challenge set.}
+\caption{Digital-twin IoU of the BO-optimised designs in the three challenge conditions. Each coloured bar is the mean over all our BO runs of that target category (notebook, command line and dashboard). The bowtie mean includes the 1\,nm-gap bowtie and leaves out the bowtie with 1\,nm lines in its wings; both are also shown on their own (hatched). Grey: mean over the challenge test layouts (Table~\ref{tab:bench}). Under the process shift, $\sigma_c$ grows by 0.25\,nm, the gain drops by 13\%, and the drift changes by $(+2,+1)$\,px for our targets and as on slide 8 for the challenge set.}
 \label{fig:boconditions}
 \end{figure*}
 
@@ -173,14 +176,14 @@ Each design is also exported in the challenge's JSON formats with its v2.0 engin
 Training converges in about 30 epochs (Fig.~\ref{fig:train}). Learning the whole forward model is harder than learning only development: soft IoU (over developing samples) is about 0.94, against 0.98 for an earlier U-Net given the exposure image. It generalises to the unseen bowtie (Table~\ref{tab:unet}), with errors in thin edge bands, also for noisy dose maps (Fig.~\ref{fig:examples}). Empty FP is the share of non-developing samples given a spurious pixel; for bowties it is 4 of 29.
 Under the three conditions of the challenge benchmark (Fig.~\ref{fig:unetcond}), the U-Net matches the twin with IoU 0.92 to 0.94 on held-out layouts, 0.96 on unseen bowties and 0.88 to 0.91 under the process shift. Train, validation and test layouts agree within 0.03, so the surrogate does not overfit its training layouts. The shift lowers the gain and widens the core, so fewer patterns develop (158 against 221 of 300 test maps) and they are smaller (median 613 against 809 pixels); edge errors then weigh more, although the shifted values lie inside the training ranges.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=\columnwidth]{challenge_benchmark/fig_unet_conditions.png}
 \caption{U-Net against the digital twin under the challenge's three conditions: IoU of the predicted and twin-developed patterns for 300 dose maps per data split (layout seeds of the train, validation and test sets; dose maps from the training distribution). Held-out layouts: lines, dots and rings at the nominal process; unseen bowties: nominal process; process shift: lines, dots and rings with $\sigma_c=1.35$\,nm, $g=0.87$ and $\Delta=(4,0)$\,px. Means over samples with a developed pattern.}
 \label{fig:unetcond}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering\small
 \caption{U-Net compared with the digital twin on held-out data.}
 \label{tab:unet}
@@ -195,23 +198,23 @@ Unseen bowtie & 0.955 & 0.944 & 0.0041 & 13.8\% \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=0.62\columnwidth]{unet_training/training_curves.png}
 \caption{Training loss and validation soft and hard IoU per epoch.}
 \label{fig:train}
 \end{figure}
 
-\subsection{BO with the U-Net surrogate}
-The surrogate mean follows the twin (Fig.~\ref{fig:conv}; for lines within 0.012 everywhere). The best designs all come from gradient refinement, not from the random or local candidates, and the objective reaches its final level in the first EI iteration: the U-Net gradient moves all $\sim10^3$ dose variables in a few seconds, without any extra twin evaluation. The twin confirms these designs (soft IoU 0.94 to 1.00 between U-Net and twin), so the gradient steps improve the physics rather than exploit surrogate errors. All optima have $\Delta x=\Delta y=0$, $\gamma=20$ and $\sigma_c=0.5$\,nm, the sharpest process allowed, with mean doses of 2.7 to 3.2 (pixel spread 0.55 to 0.76). Under process variation the soft IoU is 0.78$\pm$0.17 (lines), 0.63$\pm$0.17 (dots), 0.70$\pm$0.12 (rings) and 0.88$\pm$0.05 (bowtie), as with a uniform dose: the spread comes from the $\pm$0.5\,nm drift on 1 to 4\,nm features, which no dose map can correct.
+\subsection{BO with the U-Net surrogate}\label{sec:bo}
+The surrogate mean follows the twin (Fig.~\ref{fig:conv}; for lines within 0.012 everywhere). The best designs all come from gradient refinement, not from the random or local candidates, and the objective reaches its final level in the first EI iteration: the U-Net gradient moves all $\sim10^3$ dose variables in a few seconds, without any extra twin evaluation. After that EI saturates: the remaining iterations propose almost the same design and observe almost the same value (Fig.~\ref{fig:conv}). This follows from how the uncertainty is built. The $\sigma$ in EI is only the spread of the objective over process variation, an aleatoric uncertainty of the process. The epistemic uncertainty, how sure the U-Net is of its own prediction, is not modelled, and the twin observations are not fed back into the surrogate. An observation therefore changes only $f_{\mathrm{best}}$, not $\mu$ or $\sigma$, so EI keeps pointing to the same region and the gradient refinement returns to the same optimum. A GP would shrink $\sigma$ at observed designs and move the search elsewhere; with the U-Net this needs model uncertainty, for example from an ensemble or from fine-tuning on the twin observations. The twin confirms these designs (soft IoU 0.94 to 1.00 between U-Net and twin), so the gradient steps improve the physics rather than exploit surrogate errors. All optima have $\Delta x=\Delta y=0$, $\gamma=20$ and $\sigma_c=0.5$\,nm, the sharpest process allowed, with mean doses of 2.7 to 3.2 (pixel spread 0.55 to 0.76). Under process variation the soft IoU is 0.78$\pm$0.17 (lines), 0.63$\pm$0.17 (dots), 0.70$\pm$0.12 (rings) and 0.88$\pm$0.05 (bowtie), as with a uniform dose: the spread comes from the $\pm$0.5\,nm drift on 1 to 4\,nm features, which no dose map can correct.
 
 \subsection{Digital-twin output of the BO-optimised dose map}
 In the twin, the optimised dose maps reproduce the targets with IoU 0.950 to 1.000 (Fig.~\ref{fig:twin}, Table~\ref{tab:bo}), against 0 to 0.65 at the notebook setting. Rings remain hardest. The scores match, but do not exceed, an earlier BO over one uniform dose level (0.954 to 1.000).
-Fig.~\ref{fig:boconditions} places every BO run so far in the three challenge conditions. The 1\,nm-gap bowtie is reproduced (IoU 0.992); filling its wings with 1\,nm lines and spaces (0.542) is beyond the resolution of the twin. A shift of the process after optimisation lowers the IoU to 0.25 to 0.39, since the added drift alone moves 1 to 4\,nm features by about 1.1\,nm.
-On the challenge's own test layouts (slide 8: 12 held-out layouts and 8 bowties), we optimised the dose alone, with the process fixed at the nominal setting ($\sigma_c=1.1$\,nm, $\gamma=12$, drift $(2,-1)$\,px). Table~\ref{tab:bench} reports these runs with the challenge metrics (page 11). U-Net BO gives the highest IoU and Dice and the smallest contour distance under all three conditions: IoU 0.492 versus 0.320 for the best challenge baseline on held-out layouts, 0.902 versus 0.795 on bowties, and 0.213 versus 0.097 under the process shift. It also leaves the fewest contour distances undefined. The cost is time: about 5.5\,min per layout, against at most 50\,ms for the baselines. Almost all of it is U-Net work; the 56 twin queries take 0.15 to 0.42\,s in total.
+Fig.~\ref{fig:boconditions} summarises our BO runs per target category in the three challenge conditions. The 1\,nm-gap bowtie is reproduced (IoU 0.992); filling its wings with 1\,nm lines and spaces (0.542) is beyond the resolution of the twin. A shift of the process after optimisation lowers the IoU to 0.25 to 0.39, since the added drift alone moves 1 to 4\,nm features by about 1.1\,nm.
+On the challenge's own test layouts (slide 8: 12 held-out layouts and 8 bowties), we optimised the dose alone, with the process fixed at the nominal setting ($\sigma_c=1.1$\,nm, $\gamma=12$, drift $(2,-1)$\,px). Table~\ref{tab:bench} reports these runs with the challenge metrics (page 11). U-Net BO gives the highest IoU and Dice and the smallest contour distance under all three conditions: IoU 0.492 versus 0.320 for Baseline-GD, the challenge's 35-step gradient descent through the twin, on held-out layouts, 0.902 versus 0.795 on bowties, and 0.213 versus 0.082 under the process shift. It also leaves the fewest contour distances undefined. Since EI saturates within the first few iterations (Fig.~\ref{fig:conv}, Sec.~\ref{sec:bo}), Table~\ref{tab:bench} gives the time of a run stopped after 5 EI iterations: the 16 starting designs take 0.1 to 0.8\,s and each EI iteration 8.0\,s (measured), so a run takes about 40\,s, against 5.5\,min for 40 iterations and about 50\,ms for Baseline-GD. Almost all of it is U-Net work; the twin queries take under 0.5\,s. The scores come from the 40-iteration runs; 13 of the 20 layouts had reached their best design after 5 EI iterations, and the other 7 (held-out lines, dots and rings) improved slightly later.
 The challenge's v2.0 engine reproduces these IoUs to 0.001. On the virtual instrument the recipes have 485 to 1627 dwell commands (0.16 to 0.52\,ms), the delivered dose deviates by at most 0.018 (RMS) through dwell-time rounding, and the executed IoU drops by at most 0.004.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering\small
 \caption{Digital-twin scores of the BO-optimised designs; $\bar D^*$ is the mean dose on the target.}
 \label{tab:bo}
@@ -228,21 +231,21 @@ Bowtie & 2.68 & 0.995 & 0.998 & 0.009 & 0.989 & 0.65 \\
 \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering\small
-\caption{Challenge test metrics (page 11) for U-Net BO and the best challenge baseline per condition (n = 12, 8, 12 layouts). CD: mean symmetric contour distance; Undef.: layouts with an undefined CD; $\bar D$: mean dose over the field; time: dose prediction per layout (RTX 4500 Ada).}
+\caption{Challenge test metrics (page 11) for U-Net BO and Baseline-GD, the challenge's physics baseline: 35 steps of projected gradient descent on the exposure error through the digital twin, at the nominal process (n = 12, 8, 12 layouts). CD: mean symmetric contour distance; Undef.: layouts with an undefined CD; $\bar D$: mean dose over the field; time: dose prediction per layout (RTX 4500 Ada), for U-Net BO with 5 EI iterations (scores from the 40-iteration runs).}
 \label{tab:bench}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}llcccccc@{}}
 \toprule
 Condition & Method & IoU & Dice & CD (nm) & Undef. & $\bar D$ & Time \\
 \midrule
-Held-out & Physics 35 & 0.320 & 0.416 & 0.79 & 4 & 0.33 & 50\,ms \\
-         & U-Net BO   & \textbf{0.492} & \textbf{0.624} & \textbf{0.68} & \textbf{1} & 0.51 & 335\,s \\
-Bowties  & Physics 35 & 0.795 & 0.886 & 0.54 & 0 & 0.24 & 50\,ms \\
-         & U-Net BO   & \textbf{0.902} & \textbf{0.949} & \textbf{0.26} & 0 & 0.38 & 321\,s \\
-Shift    & ML         & 0.097 & 0.148 & 1.49 & 8 & 0.31 & 0.9\,ms \\
-         & U-Net BO   & \textbf{0.213} & \textbf{0.315} & \textbf{1.16} & \textbf{2} & 0.51 & 335\,s \\
+Held-out & Baseline-GD & 0.320 & 0.416 & 0.79 & 4 & 0.33 & 50\,ms \\
+         & U-Net BO   & \textbf{0.492} & \textbf{0.624} & \textbf{0.68} & \textbf{1} & 0.51 & 42\,s \\
+Bowties  & Baseline-GD & 0.795 & 0.886 & 0.54 & 0 & 0.24 & 50\,ms \\
+         & U-Net BO   & \textbf{0.902} & \textbf{0.949} & \textbf{0.26} & 0 & 0.38 & 40\,s \\
+Shift    & Baseline-GD & 0.082 & 0.127 & 1.94 & 6 & 0.33 & 49\,ms \\
+         & U-Net BO   & \textbf{0.213} & \textbf{0.315} & \textbf{1.16} & \textbf{2} & 0.51 & 42\,s \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -252,12 +255,13 @@ A dose that varies at every pixel makes BO a problem in hundreds to thousands of
 \begin{itemize}
 \item The pixel-wise dose gives no gain over a uniform dose here, since drift dominates and the sharpest process makes a uniform dose nearly sufficient. The maps are noisy; a smoothness penalty would make them writable.
 \item Optima sit on the bounds of $\gamma$, $\sigma_c$ and $f$; in practice the process is mostly fixed.
-\item $\sigma$ is process variation, not surrogate error, so EI stalls; ensemble uncertainty would help.
+\item $\sigma$ holds process variation only, not model uncertainty, so EI saturates after a few iterations (Sec.~\ref{sec:bo}).
 \item The U-Net is piecewise smooth (ReLU, max-pooling), not infinitely differentiable, and its gradients are trustworthy only inside the training range; smooth activations or a gradient penalty could help further.
 \item The full-forward U-Net is less accurate, and the data are synthetic, uncalibrated and one target per family.
 \end{itemize}
 
 \footnotesize
+\balance
 \begin{thebibliography}{9}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
 \bibitem{challenge} K.~Elibol, \emph{Intelligent electron-beam fabrication: TwinLitho v2.0}, Hackathon Challenge~3.21, MPI for Solid State Research (2026).
 \bibitem{unet} O.~Ronneberger, P.~Fischer, T.~Brox, U-Net: convolutional networks for biomedical image segmentation, \emph{MICCAI} (2015).

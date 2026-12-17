@@ -8,11 +8,13 @@
    target mask, with Expected Improvement (EI). Because the U-Net is
    differentiable, EI is also maximised by gradient ascent pixel by pixel.
 
-Environment: the `twinlitho` conda environment. Run every command from the **project root**; each
-script is a module of one of the four packages (`twinlitho`, `unet`, `bo`, `dataset`).
+Environment: the `twinlitho` conda environment. Run every command from the **`code/` folder**;
+each script is a module of one of the four packages (`twinlitho`, `unet`, `bo`, `dataset`).
+The dashboard can also be started with `launch_app.sh` / `launch_app.bat` in the repository root.
 
 ```bash
 conda activate twinlitho
+cd code
 python -m twinlitho.batch           # check: batched simulator == notebook simulator (non-uniform doses)
 python -m unet.train                # generate data, train, then test (test + unseen bowties)
 python -m unet.evaluate             # re-run testing on a saved checkpoint
@@ -96,12 +98,12 @@ Then `EI = (f_best − μ − ξ)·Φ(z) + σ·φ(z)`, with `z = (f_best − μ 
 
 | Module | File | Purpose |
 |---|---|---|
-| `twinlitho` | `config.py` | Grid (size, pitch, dose cap, threshold), process-parameter order, project paths |
+| `code/twinlitho` | `config.py` | Grid (size, pitch, dose cap, threshold), process-parameter order, project paths |
 | | `sim.py` | Reference simulator copied from the challenge notebook (code cell 2): `Process`, `TwinLitho`, `geometry`, `metrics` |
 | | `batch.py` | Batched GPU forward model for any dose maps, verified against `sim.py` |
 | | `v2.py` | TwinLitho v2.0 engine, copied verbatim from the challenge notebook (cell 24) |
 | | `export.py` | Writes a BO design in the challenge JSON format (inverse / forward / drive / virtual_recipe .json + recipe .csv) |
-| `unet` | `config.py` | Colour encoding, channels, checkpoint and result paths |
+| `code/unet` | `config.py` | Colour encoding, channels, checkpoint and result paths |
 | | `model.py` | U-Net (10-channel input, 1-channel output), the (dose, process) wrapper, `load_unet` |
 | | `encoding.py` | Differentiable dose → RGB, plus the process channels |
 | | `metrics.py` | BCE loss (soft targets), soft IoU, hard IoU and Dice |
@@ -109,7 +111,7 @@ Then `EI = (f_best − μ − ξ)·Φ(z) + σ·φ(z)`, with `z = (f_best − μ 
 | | `train.py` | Training with best-validation checkpointing |
 | | `evaluate.py` | Test and unseen-family evaluation, example figures |
 | | `plotting.py` | Training and evaluation figures |
-| `bo` | `config.py` | BO defaults |
+| `code/bo` | `config.py` | BO defaults |
 | | `design_space.py` | Process bounds and tolerances; dose-map generator; unit-cube ↔ physical mapping |
 | | `bayes_opt.py` | Expected Improvement and the image BO loop with gradient refinement |
 | | `run_bo.py` | Command-line entry point; verification against the physics twin; plots; JSON export |
@@ -117,16 +119,16 @@ Then `EI = (f_best − μ − ξ)·Φ(z) + σ·φ(z)`, with `z = (f_best − μ 
 | | `app.py` | Interactive BO dashboard (local web app, standard library only) |
 | | `challenge_benchmark.py` | U-Net accuracy per condition and split; BO on the 20 challenge layouts; page 11 metrics; figures |
 | | `plotting.py` | BO figures |
-| `dataset` | `config.py` | Split sizes, seeds, cache folder |
-| | `synthetic.py` | Synthetic data generation and caching (`unet/data/`); torch Dataset |
+| `code/dataset` | `config.py` | Split sizes, seeds, cache folder |
+| | `synthetic.py` | Synthetic data generation and caching (`code/unet/data/`); torch Dataset |
 | | `targets.py` | BO targets: library families, centred bowtie with a set gap (optionally line-filled wings), uploaded images / .npy |
 | | `challenge.py` | The challenge benchmark set: 20 layouts, three conditions, nominal and shifted processes |
 
 Outputs:
-* U-Net: `unet/checkpoints/unet_best.pth`, `unet/data/` (cached splits), `unet/results/unet_training/`, `unet/results/unet_eval/`.
+* U-Net: `code/unet/checkpoints/unet_best.pth`, `code/unet/data/` (cached splits), `code/unet/results/unet_training/`, `code/unet/results/unet_eval/`.
 * BO: `results/bo/<family>_<seed>/`, `results/bo_notebook/`, `results/bo_app/<run>/` (each with `twinlitho_json/`),
   `results/challenge_benchmark/`.
-* Challenge notebook: `Challenge_statement/results/`.
+* Challenge notebook: `Challenge_statement/Baseline_results/`.
 
 ## Interactive dashboard (`bo/app.py`)
 
