@@ -1,0 +1,160 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+% Short version of report.tex (2 pages) for a general scientific audience.
+\usepackage[margin=0.5in,columnsep=0.2in]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdfauthor={Prajakta Prabhune, PhD}, pdftitle={U-Net surrogate-driven Bayesian optimisation of a dose map and process for electron-beam lithography}}
+\usepackage{titlesec}
+\usepackage{balance}
+
+\titlespacing*{\section}{0pt}{5pt plus 3pt}{2pt}
+\titleformat*{\section}{\normalsize\bfseries}
+\setlength{\parskip}{0pt}
+\setlength{\textfloatsep}{6pt plus 4pt}
+\setlength{\floatsep}{5pt plus 3pt}
+\setlength{\dbltextfloatsep}{6pt plus 4pt}
+\setlength{\intextsep}{4pt plus 3pt}
+\setlist{nosep,leftmargin=*}
+\flushbottom
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}\renewcommand{\dbltopfraction}{0.9}\renewcommand{\dblfloatpagefraction}{0.8}
+\graphicspath{{figures/}{../results/}{../code/unet/results/}}
+
+\title{\vspace{-0.38in}\Large U-Net surrogate-driven Bayesian optimisation of a dose map and process\\for electron-beam lithography \\[2pt]
+\normalsize Machine Learning for Microscopy Hackathon, TwinLitho Challenge 3.21 \textperiodcentered{} short report}
+\author{\vspace{-0.32in}\normalsize Prajakta Prabhune, PhD\vspace{-0.05in}}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-0.42in}
+
+\noindent\fcolorbox{gray!40}{gray!6}{\parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule}{\small
+\textbf{At a glance.} We let the electron dose vary at every pixel ($\sim$1000 unknowns) and find it with Bayesian optimisation, using a neural network (U-Net) trained on the digital twin in place of the usual Gaussian process.
+\begin{itemize}
+\item The U-Net reproduces the twin with 92 to 96\% overlap, also for a shape family it never saw.
+\item Optimised doses print our targets with 95 to 100\% overlap (notebook setting: 0 to 65\%), including a bowtie with a 1\,nm gap.
+\item On the challenge's test set it beats the challenge's physics baseline in all three conditions.
+\end{itemize}}}
+
+\section{The problem}
+Electron-beam lithography writes nanometre patterns by exposing a resist film with a focused electron beam; the exposed resist is then dissolved (developed). Electrons scatter in the resist and substrate, so each spot also exposes its surroundings: corners round off and small gaps close. The challenge asks for the \emph{dose} (electron charge per spot) at every point that makes the developed pattern match a target. We score a result by its overlap with the target, the intersection over union (IoU: 1 is a perfect match, 0 no overlap).
+
+The TwinLitho \emph{digital twin} simulates the process in three steps (Fig.~\ref{fig:steps}): \emph{expose} (the dose map $D$), \emph{scatter} (a blur with a narrow and a wide Gaussian, plus beam drift $\boldsymbol\Delta$ and a calibration gain $g$) and \emph{develop} (resist dissolves where the exposure exceeds 1):
+\begin{equation*}
+E(\mathbf r)=g\,(K*D)(\mathbf r-\boldsymbol\Delta),\qquad \text{pattern}=\{\mathbf r: E(\mathbf r)\ge1\}.
+\end{equation*}
+A design is one dose per written pixel (485 to 1627) plus 7 process settings (blur widths, drift, gain, contrast).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.94\columnwidth]{fig_twin_steps.png}
+\caption{What the digital twin does, for five dose maps on a $40\times40$\,nm bowtie. Columns: dose map; blurred dose; exposure (white line: development threshold); developed pattern (soft and hard; red extra, blue missing pixels). A uniform dose loses the tips (rows 1 and 2); random per-pixel doses (rows 3 and 4) give almost the same exposure, because scattering smooths them out. Row 5: our optimised design.}
+\label{fig:steps}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize, node distance=1.4mm and 2.2mm,
+  box/.style={draw, rounded corners=1.5pt, align=center, inner sep=1.5pt, minimum height=5.5mm, fill=white},
+  arr/.style={-{Stealth[length=1.5mm]}, thick},
+  stage/.style={draw=none, rounded corners=3pt, inner sep=2.2pt}]
+\node[box] (cand) {256 candidate\\dose maps};
+\node[box, right=of cand] (ei) {U-Net: mean, spread\\$\to$ EI; refine best 8\\by EI gradient};
+\node[box, right=of ei] (obs) {Simulate best\\in the twin};
+\node[box, anchor=south east, xshift=-1.1mm] (sim) at ($(ei.north)+(0,6.5mm)$) {12000 twin simulations\\(random layout, dose,\\process)};
+\node[box, right=of sim] (unet) {U-Net learns\\dose map + process\\$\to$ developed pattern};
+\node[box, below=6.5mm of ei] (ver) {Best dose map $\to$ reference twin $\to$ IoU; JSON recipe};
+\draw[arr] (sim) -- (unet); \draw[arr] (cand) -- (ei); \draw[arr] (ei) -- (obs);
+\draw[arr] (obs.south) -- ++(0,-1.4mm) -| node[pos=0.25, below, font=\tiny]{repeat} (cand.south);
+\begin{scope}[on background layer]
+\node[stage, fill=blue!8, fit=(sim)(unet)(cand.west |- sim.north)(obs.east |- sim.south), label={[anchor=south west, font=\tiny\bfseries, inner sep=1pt]north west:1~Train the surrogate}] (s1) {};
+\node[stage, fill=orange!10, fit=(cand)(ei)(obs), inner ysep=3.5pt, label={[anchor=south west, font=\tiny\bfseries, inner sep=1pt]north west:2~Bayesian optimisation}] (s2) {};
+\node[stage, fill=green!9, fit=(ver)(cand.west |- ver.north)(obs.east |- ver.south), label={[anchor=south west, font=\tiny\bfseries, inner sep=1pt]north west:3~Verify}] (s3) {};
+\end{scope}
+\draw[arr, gray] (unet.south) -- (unet.south |- s2.north);
+\draw[arr, gray] (s2.south -| ver.north) -- (ver.north);
+\end{tikzpicture}
+\caption{Workflow: train the U-Net on the twin, use it as the BO surrogate, verify the result in the twin.}
+\label{fig:workflow}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}[b]{0.54\textwidth}\centering
+\includegraphics[width=\linewidth]{fig_twin.png}
+\caption{Optimised dose maps (top) and the patterns the twin develops from them (bottom; red extra, blue missing pixels). Brackets: IoU at the challenge notebook's uniform dose.}
+\label{fig:twin}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.43\textwidth}\centering
+\includegraphics[width=0.92\linewidth]{challenge_benchmark/fig_unet_conditions.png}
+\caption{U-Net vs digital twin (IoU of the two predicted patterns) for 300 dose maps per data split, under the challenge's three test conditions.}
+\label{fig:unetcond}
+\end{minipage}\par\medskip
+\includegraphics[width=0.8\textwidth]{bo_notebook/convergence.png}
+\caption{BO progress: error ($1-$soft IoU, averaged over process variation) of every simulated design, best so far, and the U-Net prediction $\pm$ spread. Dashed line: end of the 16 starting designs. The first gradient-refined EI design already reaches the optimum.}
+\label{fig:conv}
+\includegraphics[width=0.78\textwidth]{challenge_benchmark/fig_bo_conditions.png}
+\caption{Digital-twin IoU of the optimised designs in the challenge's three test conditions; bars are means over our runs per target category, hatched bars two special bowties, grey bars the challenge's test layouts. Process shift: the designs scored after the beam blur, gain and drift change.}
+\label{fig:boconditions}
+\end{figure*}
+
+\section{Our approach}
+\textbf{Why not standard Bayesian optimisation?} Bayesian optimisation (BO) searches expensive simulators efficiently: a model, usually a Gaussian process (GP), predicts the result of untried designs and its uncertainty, and an acquisition rule, the expected improvement (EI)~\cite{ego}, picks the next design to simulate. With a thousand inputs and a few dozen simulations, a GP cannot learn how each pixel matters~\cite{gp}, so it cannot guide the search.
+
+\textbf{U-Net surrogate.} We replace the GP by a U-Net~\cite{unet}, an image-to-image neural network, trained once on 12000 twin simulations of random layouts (lines, dots, rings), random dose maps and random process settings (Fig.~\ref{fig:workflow}, part 1). It takes the dose map as an image plus the 7 settings and predicts the developed pattern. We trained it to predict a \emph{soft} (smooth) pattern, so its output changes smoothly with every dose value; one backward pass then gives the gradient of EI with respect to all pixels at once.
+
+\textbf{Why learn the twin?} Today's twin is a deliberately reduced model (two blurs, a shift, a threshold): smooth and cheap enough to optimise through directly. A higher-fidelity twin (e.g.\ Monte Carlo scattering, resist chemistry) would be slow and not differentiable, and it may be replaced by high-throughput measurements on the instrument. A U-Net learns from either and keeps the search fast and differentiable; here the twin stands in for that ground truth.
+
+\textbf{Uncertainty and search.} For each candidate design the U-Net also predicts 16 copies with the process settings perturbed within realistic tolerances; their mean and spread are the prediction and uncertainty that EI needs. Each iteration scores 256 candidates, improves the 8 best by gradient ascent on EI through the U-Net, and simulates the best one with the twin (part 2). The final design is verified in the reference twin and exported as a virtual-instrument recipe (part 3).
+
+
+\section{Results}
+\textbf{The U-Net is a faithful stand-in for the twin} (Fig.~\ref{fig:unetcond}). Its patterns overlap the twin's by IoU 0.92 to 0.94 on new layouts, 0.96 on bowties, a shape family it never saw, and 0.88 to 0.91 after a process change. Train, validation and test agree within 0.03 (no memorisation).
+
+
+
+\textbf{Optimised doses print the targets.} In the twin, the optimised designs reach IoU 0.95 (rings) to 1.00 (lines), against 0 to 0.65 at the notebook's uniform dose (Fig.~\ref{fig:twin}). A bowtie with a 1\,nm tip gap is reproduced (0.992); filling its wings with 1\,nm lines (0.54) is below what the process can resolve (Fig.~\ref{fig:boconditions}). The optimiser chose the sharpest process allowed; if the process then shifts, the IoU falls to 0.25 to 0.39, since a 1\,nm drift is large for 1 to 4\,nm features.
+
+\textbf{The search converges in one step, then stalls} (Fig.~\ref{fig:conv}). The U-Net gradient moves all $\sim$1000 doses at once, so the first refined design is already the best. Later iterations repeat it, because the uncertainty covers process variation but not the U-Net's own uncertainty, and simulations are not fed back into it. We therefore stop after 5 iterations ($\approx$40\,s per design on one GPU).
+
+\textbf{Challenge benchmark} (Table~\ref{tab:bench}). On the challenge's 20 test layouts, with only the dose free and the process fixed, our method beats the challenge's physics baseline in every condition and metric, at the cost of time (40\,s vs 50\,ms). Scores are lower than for our targets: the smallest dots cannot be printed at this process even at full dose, and the fixed drift shifts thin lines.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Challenge test set: U-Net BO vs Baseline-GD (the challenge's 35-step gradient descent through the twin). Dice: overlap score like IoU; CD: mean contour distance; time per layout (5 EI iterations).}
+\label{tab:bench}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llcccr@{}}
+\toprule
+Condition & Method & IoU & Dice & CD (nm) & Time \\
+\midrule
+New layouts (12) & Baseline-GD & 0.320 & 0.416 & 0.79 & 50\,ms \\
+                 & U-Net BO   & \textbf{0.492} & \textbf{0.624} & \textbf{0.68} & 42\,s \\
+Bowties (8)      & Baseline-GD & 0.795 & 0.886 & 0.54 & 50\,ms \\
+                 & U-Net BO   & \textbf{0.902} & \textbf{0.949} & \textbf{0.26} & 40\,s \\
+Process shift (12) & Baseline-GD & 0.082 & 0.127 & 1.94 & 49\,ms \\
+                 & U-Net BO   & \textbf{0.213} & \textbf{0.315} & \textbf{1.16} & 42\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Take-aways and limitations}
+A neural surrogate that is smooth in its input turns pixel-level BO from impractical into a 40\,s computation, and its designs hold up in the physics model and on the virtual instrument (executed IoU within 0.004). Limitations: the per-pixel dose gives little gain over a uniform dose once the process is optimal; the dose maps are noisy and need smoothing before writing; modelling the U-Net's own uncertainty (e.g.\ an ensemble) would let the search keep improving. All data are simulated.
+
+\scriptsize
+%\balance
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+\bibitem{unet} O.~Ronneberger, P.~Fischer, T.~Brox, U-Net: convolutional networks for biomedical image segmentation, \emph{MICCAI} (2015).
+\bibitem{gp} C.~E.~Rasmussen, C.~K.~I.~Williams, \emph{Gaussian Processes for Machine Learning}, MIT Press (2006).
+\bibitem{ego} D.~R.~Jones, M.~Schonlau, W.~J.~Welch, Efficient global optimization of expensive black-box functions, \emph{J.\ Global Optim.} \textbf{13}, 455 (1998).
+\end{thebibliography}
+\end{document}
