@@ -1,6 +1,6 @@
 """Write a BO result in the TwinLitho challenge's JSON format (same files as TwinLitho_Challenge.ipynb, §8).
 
-The challenge notebook saves, with its v2.0 engine (twinlitho_v2.py):
+The challenge notebook saves, with its v2.0 engine (twinlitho/v2.py):
     inverse.json          schema TwinLitho.three-modes.v1, workflow 'inverse'  (target + optimised dose)
     forward.json          workflow 'forward'  (the saved dose reloaded and run forward)
     drive.json            workflow 'drive'    (virtual instrument execution of that dose)
@@ -29,8 +29,8 @@ from pathlib import Path
 
 import numpy as np
 
-import twinlitho_v2 as v2
-from design_space import PROCESS_NAMES
+from twinlitho import v2
+from twinlitho.config import PROCESS_NAMES
 
 PROBE_FWHM_NM = 0.05                 # smallest probe the v2 Settings allow
 FWHM_TO_SIGMA = 2.354820045
@@ -163,7 +163,7 @@ def saved_run_designs(results_dir):
 
 if __name__ == '__main__':   # export every saved BO result without re-running BO
     import argparse
-    from config import RESULTS_DIR
+    from twinlitho.config import RESULTS_DIR
     ap = argparse.ArgumentParser(description='Export saved BO results in the TwinLitho challenge JSON format.')
     ap.add_argument('--missing-only', action='store_true', help='skip results that already have inverse.json')
     args = ap.parse_args()

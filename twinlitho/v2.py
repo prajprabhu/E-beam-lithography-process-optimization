@@ -1,4 +1,4 @@
-# Copied verbatim from code cell 24 of TwinLitho_Challenge.ipynb (the embedded string V2_SOURCE,
+# Copied verbatim from code cell 24 of Challenge_statement/TwinLitho_Challenge.ipynb (the embedded string V2_SOURCE,
 # "Embedded copy of twinlitho_workflows.py"), so scripts can import the TwinLitho v2.0 engine and
 # write result / recipe JSON files in exactly the challenge's format. Do not edit: if the notebook
 # engine changes, copy the string again. Only this comment block was added.

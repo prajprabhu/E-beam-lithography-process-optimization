@@ -17,9 +17,9 @@ import torch
 from matplotlib import colormaps
 from matplotlib.colors import LinearSegmentedColormap
 
-from config import (COLORMAP, COLORMAP_LEVELS, DOSE_VMAX, DOSE_VMIN, EXPOSURE_VMAX,
-                    EXPOSURE_VMIN, N_PROCESS_PARAMS)
-from design_space import PROCESS_HIGH, PROCESS_LOW, PROCESS_NAMES
+from unet.config import (COLORMAP, COLORMAP_LEVELS, DOSE_VMAX, DOSE_VMIN, EXPOSURE_VMAX, EXPOSURE_VMIN,
+                         N_PROCESS_PARAMS)
+from bo.design_space import PROCESS_HIGH, PROCESS_LOW, PROCESS_NAMES
 
 assert len(PROCESS_NAMES) == N_PROCESS_PARAMS
 _LUT_CACHE = {}

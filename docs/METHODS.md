@@ -8,15 +8,18 @@
    target mask, with Expected Improvement (EI). Because the U-Net is
    differentiable, EI is also maximised by gradient ascent pixel by pixel.
 
-Environment: the `twinlitho` conda environment. Run every script from inside this folder.
+Environment: the `twinlitho` conda environment. Run every command from the **project root**; each
+script is a module of one of the four packages (`twinlitho`, `unet`, `bo`, `dataset`).
 
 ```bash
 conda activate twinlitho
-python physics.py          # check: batched simulator == notebook simulator (non-uniform doses)
-python train_unet.py       # generate data, train, then test (test + unseen bowties)
-python evaluate_unet.py    # re-run testing on a saved checkpoint
-python run_bo.py           # Bayesian optimisation (see --help); run_bo.ipynb runs all 4 families
-python bo_app.py           # interactive dashboard at http://localhost:8050 (see below)
+python -m twinlitho.batch           # check: batched simulator == notebook simulator (non-uniform doses)
+python -m unet.train                # generate data, train, then test (test + unseen bowties)
+python -m unet.evaluate             # re-run testing on a saved checkpoint
+python -m bo.run_bo                 # Bayesian optimisation (see --help); bo/run_bo.ipynb runs all 4 families
+python -m bo.app                    # interactive dashboard at http://localhost:8050 (see below)
+python -m bo.challenge_benchmark all    # U-Net accuracy and BO on the challenge's test conditions
+python -m twinlitho.export --missing-only   # challenge JSON for every saved BO result
 ```
 
 ## Pipeline
@@ -45,7 +48,7 @@ label: TwinLitho forward(D, p) = exposure ──► expit(contrast·(exposure �
   Process parameters are drawn uniformly over their bounds. Random layouts
   (lines, dots, rings); the `unseen` split uses bowties only.
 
-## Design variables and bounds (`design_space.py`)
+## Design variables and bounds (`bo/design_space.py`)
 
 | Variable | Notebook value | BO / training range | Tolerance ± (process variation) |
 |---|---|---|---|
@@ -75,7 +78,7 @@ predicts all K maps in one GPU batch, giving K values of `1 − softIoU`:
 
 Then `EI = (f_best − μ − ξ)·Φ(z) + σ·φ(z)`, with `z = (f_best − μ − ξ)/σ`.
 
-## BO over an image (`bayes_opt.py`)
+## BO over an image (`bo/bayes_opt.py`)
 
 1. **Starting design:** the notebook setting (uniform 1.6, nominal process) plus
    Sobol points over the dose-map generator (base, mix, smoothing) and the process parameters.
@@ -91,35 +94,43 @@ Then `EI = (f_best − μ − ξ)·Φ(z) + σ·φ(z)`, with `z = (f_best − μ 
 
 ## Files
 
-| File | Purpose |
-|---|---|
-| `config.py` | Paths, grid, colour encoding, split sizes, BO defaults |
-| `twinlitho_sim.py` | Simulator copied from TwinLitho_Challenge.ipynb (code cell 2) |
-| `physics.py` | Batched GPU forward model for any dose maps, verified against the original |
-| `design_space.py` | Process bounds and tolerances; dose-map generator; unit-cube ↔ physical mapping |
-| `encoding.py` | Differentiable dose → RGB, plus the process channels |
-| `dataset.py` | Synthetic data generation and caching (`data/`); torch Dataset |
-| `unet.py` | U-Net from UNET.ipynb (10-channel input, 1-channel output) and the (dose, process) wrapper |
-| `seg_metrics.py` | BCE loss (soft targets), soft IoU, hard IoU and Dice |
-| `train_unet.py` | Training with best-validation checkpointing |
-| `evaluate_unet.py` | Test and unseen-family evaluation, example figures |
-| `surrogate.py` | U-Net and physics soft-development models; robust soft-IoU objective (μ, σ, gradients) |
-| `bayes_opt.py` | Expected Improvement and the image BO loop with gradient refinement |
-| `run_bo.py` | Command-line entry point; verification against the physics twin; plots |
-| `run_bo.ipynb` | One BO run per geometry family, checked with the reference TwinLitho model; 1 nm-gap bowtie and bowtie of 1 nm lines |
-| `targets.py` | Target layouts: library families, centred bowtie with a set gap (optionally line-filled wings), uploaded images / .npy |
-| `bo_app.py` | Interactive BO dashboard (local web app, standard library only) |
-| `twinlitho_v2.py` | TwinLitho v2.0 engine, copied verbatim from TwinLitho_Challenge.ipynb (cell 24) |
-| `twinlitho_export.py` | Writes a BO design in the challenge JSON format (inverse / forward / drive / virtual_recipe .json + recipe .csv); `python twinlitho_export.py [--missing-only]` exports every saved BO result (run_bo.py, dashboard, notebook) |
-| `plotting.py` | Figures |
+| Module | File | Purpose |
+|---|---|---|
+| `twinlitho` | `config.py` | Grid (size, pitch, dose cap, threshold), process-parameter order, project paths |
+| | `sim.py` | Reference simulator copied from the challenge notebook (code cell 2): `Process`, `TwinLitho`, `geometry`, `metrics` |
+| | `batch.py` | Batched GPU forward model for any dose maps, verified against `sim.py` |
+| | `v2.py` | TwinLitho v2.0 engine, copied verbatim from the challenge notebook (cell 24) |
+| | `export.py` | Writes a BO design in the challenge JSON format (inverse / forward / drive / virtual_recipe .json + recipe .csv) |
+| `unet` | `config.py` | Colour encoding, channels, checkpoint and result paths |
+| | `model.py` | U-Net (10-channel input, 1-channel output), the (dose, process) wrapper, `load_unet` |
+| | `encoding.py` | Differentiable dose → RGB, plus the process channels |
+| | `metrics.py` | BCE loss (soft targets), soft IoU, hard IoU and Dice |
+| | `surrogate.py` | U-Net and physics soft-development models; robust soft-IoU objective (μ, σ, gradients) |
+| | `train.py` | Training with best-validation checkpointing |
+| | `evaluate.py` | Test and unseen-family evaluation, example figures |
+| | `plotting.py` | Training and evaluation figures |
+| `bo` | `config.py` | BO defaults |
+| | `design_space.py` | Process bounds and tolerances; dose-map generator; unit-cube ↔ physical mapping |
+| | `bayes_opt.py` | Expected Improvement and the image BO loop with gradient refinement |
+| | `run_bo.py` | Command-line entry point; verification against the physics twin; plots; JSON export |
+| | `run_bo.ipynb` | One BO run per geometry family, checked with the reference model; 1 nm-gap bowtie and bowtie of 1 nm lines |
+| | `app.py` | Interactive BO dashboard (local web app, standard library only) |
+| | `challenge_benchmark.py` | U-Net accuracy per condition and split; BO on the 20 challenge layouts; page 11 metrics; figures |
+| | `plotting.py` | BO figures |
+| `dataset` | `config.py` | Split sizes, seeds, cache folder |
+| | `synthetic.py` | Synthetic data generation and caching (`unet/data/`); torch Dataset |
+| | `targets.py` | BO targets: library families, centred bowtie with a set gap (optionally line-filled wings), uploaded images / .npy |
+| | `challenge.py` | The challenge benchmark set: 20 layouts, three conditions, nominal and shifted processes |
 
-Outputs: `checkpoints/unet_best.pth`, `results/unet_training/`,
-`results/unet_eval/`, `results/bo/<family>_<seed>/` (with `twinlitho_json/`), `results/bo_notebook/` (with
-`twinlitho_json/<design>/`), `results/bo_app/<run>/`.
+Outputs:
+* U-Net: `unet/checkpoints/unet_best.pth`, `unet/data/` (cached splits), `unet/results/unet_training/`, `unet/results/unet_eval/`.
+* BO: `results/bo/<family>_<seed>/`, `results/bo_notebook/`, `results/bo_app/<run>/` (each with `twinlitho_json/`),
+  `results/challenge_benchmark/`.
+* Challenge notebook: `Challenge_statement/results/`.
 
-## Interactive dashboard (`bo_app.py`)
+## Interactive dashboard (`bo/app.py`)
 
-`python bo_app.py` loads the U-Net once and serves a page at http://localhost:8050 (`--port`, `--host`).
+`python -m bo.app` loads the U-Net once and serves a page at http://localhost:8050 (`--port`, `--host`).
 
 * **Target**: a library layout (family + seed), a centred bowtie with a chosen tip gap (wings solid or filled with
   lines of chosen width / space), or an uploaded image or `.npy` mask (resized to 80 × 80 px, thresholded, optional invert).
@@ -130,5 +141,5 @@ Outputs: `checkpoints/unet_best.pth`, `results/unet_training/`,
     two process parameters, and the candidate pool (μ vs σ coloured by EI);
   * digital-twin check of the best or selected design (target, dose, exposure, hard pattern with extra / missing
     pixels, U-Net prediction).
-* At the end of a run (or after Stop) the PNGs, `summary.json` and `best_dose_map.npz` are saved to `results/bo_app/<run>/`.
+* At the end of a run (or after Stop) the PNGs, `summary.json` and `best_dose_map.npz` are saved to `results/bo_app/<run>/`, with the TwinLitho JSON files in `twinlitho_json/`.
 

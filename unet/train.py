@@ -6,10 +6,10 @@ Steps
      soft labels (optionally + Dice), bfloat16 autocast on GPU.
   3. Keep the checkpoint with the lowest validation loss (BCE covers developing
      and non-developing samples alike; soft IoU ignores the latter).
-  4. Test it on the test split and the unseen bowtie split (evaluate_unet.py).
+  4. Test it on the test split and the unseen bowtie split (unet/evaluate.py).
 
 Usage:
-    python train_unet.py --epochs 40 --batch-size 64
+    python -m unet.train --epochs 40 --batch-size 64      # from the project root
 """
 import argparse
 import json
@@ -20,16 +20,16 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-import plotting
-from config import (CHECKPOINT_DIR, DEFAULT_CHECKPOINT, DEFAULT_SPLIT_SIZES, RANDOM_SEED,
-                    RESULTS_DIR, UNET_IN_CHANNELS, UNET_OUT_CHANNELS)
-from dataset import LithoDataset, load_or_generate
-from design_space import PROCESS_SPECS
-from encoding import encoding_spec
-from evaluate_unet import evaluate, run_evaluation, summarise
-from physics import default_device
-from seg_metrics import BCEDiceLoss
-from unet import DoseProcessUNet
+from unet import plotting
+from dataset.config import DEFAULT_SPLIT_SIZES, RANDOM_SEED
+from unet.config import UNET_RESULTS_DIR, CHECKPOINT_DIR, DEFAULT_CHECKPOINT, UNET_IN_CHANNELS, UNET_OUT_CHANNELS
+from dataset.synthetic import LithoDataset, load_or_generate
+from bo.design_space import PROCESS_SPECS
+from unet.encoding import encoding_spec
+from unet.evaluate import evaluate, run_evaluation, summarise
+from twinlitho.batch import default_device
+from unet.metrics import BCEDiceLoss
+from unet.model import DoseProcessUNet
 
 
 def parse_args():
@@ -132,7 +132,7 @@ def main():
               f'val loss {val["loss"]:.4f} | {summarise("val", val)} | '
               f'{time.perf_counter() - t0:.1f} s{"  *saved*" if improved else ""}')
 
-    out_dir = RESULTS_DIR / 'unet_training'
+    out_dir = UNET_RESULTS_DIR / 'unet_training'
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / 'history.json').write_text(json.dumps(history, indent=2))
     plotting.plot_training_curves(history, out_dir / 'training_curves.png')

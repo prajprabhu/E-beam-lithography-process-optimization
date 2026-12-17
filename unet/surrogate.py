@@ -21,9 +21,9 @@ them. The same K offsets are reused for every design (common random numbers).
 import numpy as np
 import torch
 
-from design_space import PROCESS_HIGH, PROCESS_LOW, clip_process, process_dict
-from encoding import encoding_spec
-from seg_metrics import soft_iou_against_target
+from bo.design_space import PROCESS_HIGH, PROCESS_LOW, clip_process, process_dict
+from unet.encoding import encoding_spec
+from unet.metrics import soft_iou_against_target
 
 CONTRAST = 6   # column of contrast in the process vector
 

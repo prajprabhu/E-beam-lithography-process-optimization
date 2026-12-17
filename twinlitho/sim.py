@@ -1,6 +1,6 @@
 """TwinLitho reduced-order e-beam lithography simulator.
 
-Copied from code cell 2 of ``TwinLitho_Challenge.ipynb`` so that scripts can
+Copied from code cell 2 of ``Challenge_statement/TwinLitho_Challenge.ipynb`` so that scripts can
 import it without executing the notebook. Only the parts needed for the
 U-Net / Bayesian-optimisation workflow are kept. If the notebook simulator
 changes, update this file to match.

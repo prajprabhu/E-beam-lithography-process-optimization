@@ -2,10 +2,10 @@
 
 Computes exposure = gain * shift(PSF * dose_map, dx, dy) for a whole batch of
 (dose map, parameter-set) pairs at once. It reproduces
-`twinlitho_sim.TwinLitho.forward` exactly (same truncated Gaussian kernels,
+`twinlitho.sim.TwinLitho.forward` exactly (same truncated Gaussian kernels,
 zero padding, axis order and integer shift); run this file to check:
 
-    python physics.py
+    python -m twinlitho.batch      # from the project root
 """
 import math
 
@@ -13,7 +13,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from config import DOSE_CAP, PITCH, THRESHOLD
+from twinlitho.config import DOSE_CAP, PITCH, THRESHOLD
 
 
 def default_device():
@@ -23,7 +23,7 @@ def default_device():
 def _gaussian_kernels(sigma_px):
     """Batch of 1-D Gaussian kernels, zero-padded to a common length.
 
-    Matches twinlitho_sim.gaussian: each kernel is truncated at
+    Matches twinlitho.sim.gaussian: each kernel is truncated at
     ceil(4 * sigma) and normalised to unit sum.  sigma_px: (B,) -> (B, K).
     """
     radii = torch.ceil(4 * sigma_px)                       # per-sample radius
@@ -121,8 +121,8 @@ class BatchSimulator:
 
 def _self_test(n=64, seed=0):
     """Compare against the reference NumPy simulator on random non-uniform dose maps."""
-    from design_space import process_dict, random_dose_map, sample_generator, sample_process
-    from twinlitho_sim import Process, TwinLitho, geometry
+    from bo.design_space import process_dict, random_dose_map, sample_generator, sample_process
+    from twinlitho.sim import Process, TwinLitho, geometry
 
     rng = np.random.default_rng(seed)
     process = sample_process(n, rng)

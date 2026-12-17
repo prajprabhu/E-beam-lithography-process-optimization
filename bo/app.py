@@ -1,8 +1,8 @@
 """Interactive dashboard for the U-Net-surrogate Bayesian optimisation (local web app, no extra packages).
 
     conda activate twinlitho
-    python bo_app.py                 # then open http://localhost:8050 in a browser
-    python bo_app.py --port 8060     # other port; --host 0.0.0.0 to reach it from another machine
+    python -m bo.app                 # then open http://localhost:8050 in a browser
+    python -m bo.app --port 8060     # other port; --host 0.0.0.0 to reach it from another machine
 
 In the browser:
   * choose a target: a library layout (lines, dots, rings, bowtie + seed), a centred bowtie with a set
@@ -39,18 +39,19 @@ from matplotlib.figure import Figure  # noqa: E402  (object API: thread-safe, no
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from bayes_opt import ImageBO, expected_improvement, expected_improvement_torch  # noqa: E402
-from config import (BO_LOCAL_DOSE_SIGMA, BO_LOCAL_PROCESS_SIGMA, BO_N_CANDIDATES, BO_N_INIT,  # noqa: E402
-                    BO_N_ITER, BO_N_REFINE, BO_REFINE_LR, BO_REFINE_STEPS, BO_XI, DEFAULT_CHECKPOINT,
-                    DOSE_CAP, N_PROCESS_SAMPLES, PITCH, RESULTS_DIR, SIZE)
-from design_space import (NOMINAL_DOSE, NOMINAL_PROCESS, PROCESS_NAMES, PROCESS_SPECS,  # noqa: E402
-                          SPEC_BY_NAME, ProcessSpace, process_variation_offsets)
-from physics import BatchSimulator, default_device  # noqa: E402
-from surrogate import PhysicsDevelopModel, RobustIoUObjective, UNetDevelopModel  # noqa: E402
-from targets import LIBRARY_FAMILIES, bowtie_lines, library_target, target_from_upload  # noqa: E402
-from twinlitho_export import export_twinlitho  # noqa: E402
-from twinlitho_sim import Process, TwinLitho, metrics  # noqa: E402
-from unet import load_unet  # noqa: E402
+from bo.bayes_opt import ImageBO, expected_improvement, expected_improvement_torch  # noqa: E402
+from bo.config import (BO_LOCAL_DOSE_SIGMA, BO_LOCAL_PROCESS_SIGMA, BO_N_CANDIDATES, BO_N_INIT, BO_N_ITER,
+                       BO_N_REFINE, BO_REFINE_LR, BO_REFINE_STEPS, BO_XI, N_PROCESS_SAMPLES)
+from twinlitho.config import DOSE_CAP, PITCH, RESULTS_DIR, SIZE
+from unet.config import DEFAULT_CHECKPOINT
+from bo.design_space import (NOMINAL_DOSE, NOMINAL_PROCESS, PROCESS_NAMES, PROCESS_SPECS, SPEC_BY_NAME,
+                             ProcessSpace, process_variation_offsets)
+from twinlitho.batch import BatchSimulator, default_device  # noqa: E402
+from unet.surrogate import PhysicsDevelopModel, RobustIoUObjective, UNetDevelopModel  # noqa: E402
+from dataset.targets import LIBRARY_FAMILIES, bowtie_lines, library_target, target_from_upload  # noqa: E402
+from twinlitho.export import export_twinlitho  # noqa: E402
+from twinlitho.sim import Process, TwinLitho, metrics  # noqa: E402
+from unet.model import load_unet  # noqa: E402
 
 APP_DIR = RESULTS_DIR / 'bo_app'
 MAX_UPLOAD = 20 * 2**20

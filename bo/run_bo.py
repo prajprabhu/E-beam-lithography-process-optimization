@@ -9,15 +9,15 @@ Acquisition: Expected Improvement, maximised over a candidate pool and then
 by gradient ascent through the U-Net (bayes_opt.py).
 
 Examples
-    python run_bo.py                                   # lines target, all process parameters free
-    python run_bo.py --family bowtie
-    python run_bo.py --fix dx=2 --fix dy=-1            # drift is not designable: hold it fixed
-    python run_bo.py --observer unet                   # pure surrogate run (no physics in the loop)
+    python -m bo.run_bo                                # lines target, all process parameters free
+    python -m bo.run_bo --family bowtie
+    python -m bo.run_bo --fix dx=2 --fix dy=-1            # drift is not designable: hold it fixed
+    python -m bo.run_bo --observer unet                  # pure surrogate run (no physics in the loop)
 
 Outputs go to results/bo/<family>_<seed>/: history.csv, summary.json,
 best_design.npz, convergence.png and result.png, plus twinlitho_json/ with the best design in the
 TwinLitho challenge format (inverse.json, forward.json, drive.json, virtual_recipe.json and
-virtual_recipe.csv, as written by TwinLitho_Challenge.ipynb; see twinlitho_export.py).
+virtual_recipe.csv, as written by TwinLitho_Challenge.ipynb; see twinlitho/export.py).
 """
 import argparse
 import csv
@@ -25,18 +25,20 @@ import json
 
 import numpy as np
 
-import plotting
-from bayes_opt import ImageBO
-from config import (BO_LOCAL_DOSE_SIGMA, BO_LOCAL_PROCESS_SIGMA, BO_N_CANDIDATES, BO_N_INIT,
-                    BO_N_ITER, BO_N_REFINE, BO_REFINE_LR, BO_REFINE_STEPS, BO_XI,
-                    DEFAULT_CHECKPOINT, N_PROCESS_SAMPLES, PITCH, RANDOM_SEED, RESULTS_DIR, SIZE)
-from design_space import (NOMINAL_DOSE, NOMINAL_PROCESS, PROCESS_NAMES, ProcessSpace, process_dict,
-                          process_variation_offsets)
-from physics import BatchSimulator, default_device
-from surrogate import CONTRAST, PhysicsDevelopModel, RobustIoUObjective, UNetDevelopModel
-from twinlitho_export import export_twinlitho, print_export
-from twinlitho_sim import geometry, metrics
-from unet import load_unet
+from bo import plotting
+from bo.bayes_opt import ImageBO
+from bo.config import (BO_LOCAL_DOSE_SIGMA, BO_LOCAL_PROCESS_SIGMA, BO_N_CANDIDATES, BO_N_INIT, BO_N_ITER,
+                       BO_N_REFINE, BO_REFINE_LR, BO_REFINE_STEPS, BO_XI, N_PROCESS_SAMPLES)
+from dataset.config import RANDOM_SEED
+from twinlitho.config import PITCH, RESULTS_DIR, SIZE
+from unet.config import DEFAULT_CHECKPOINT
+from bo.design_space import (NOMINAL_DOSE, NOMINAL_PROCESS, PROCESS_NAMES, ProcessSpace, process_dict,
+                             process_variation_offsets)
+from twinlitho.batch import BatchSimulator, default_device
+from unet.surrogate import CONTRAST, PhysicsDevelopModel, RobustIoUObjective, UNetDevelopModel
+from twinlitho.export import export_twinlitho, print_export
+from twinlitho.sim import geometry, metrics
+from unet.model import load_unet
 
 
 def parse_args():

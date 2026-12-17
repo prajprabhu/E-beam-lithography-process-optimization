@@ -3,8 +3,8 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# Model weights (large; regenerate with unet_bo/train_unet.py or UNET.ipynb)
+# Model weights (large; regenerate with python -m unet.train)
 *.pth
 
-# Cached synthetic datasets (regenerate automatically with unet_bo/dataset.py)
-unet_bo/data/
+# Cached synthetic datasets (regenerate automatically with dataset/synthetic.py)
+unet/data/

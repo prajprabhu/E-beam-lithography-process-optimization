@@ -6,8 +6,8 @@ import io
 
 import numpy as np
 
-from config import PITCH, SIZE
-from twinlitho_sim import geometry
+from twinlitho.config import PITCH, SIZE
+from twinlitho.sim import geometry
 
 LIBRARY_FAMILIES = ('lines', 'dots', 'rings', 'bowtie')
 

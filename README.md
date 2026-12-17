@@ -79,26 +79,38 @@ The full write-up is in [`report/report.pdf`](report/report.pdf).
 Requirements: Python 3.12, PyTorch (CUDA recommended), NumPy, SciPy, Matplotlib.
 The code was developed in a conda environment called `twinlitho`.
 
+Run every command from the project root:
+
 ```bash
 conda activate twinlitho
-cd unet_bo                 # run every script from inside this folder
 
-python physics.py          # check: batched GPU simulator == notebook simulator
-python train_unet.py       # generate synthetic data, train, test  -> checkpoints/unet_best.pth
-python evaluate_unet.py    # re-test a saved checkpoint
-python run_bo.py --help    # Bayesian optimisation from the command line
-python bo_app.py           # interactive dashboard (below)
+python -m twinlitho.batch            # check: batched GPU simulator == notebook simulator
+python -m unet.train                 # generate synthetic data, train, test  -> unet/checkpoints/unet_best.pth
+python -m unet.evaluate              # re-test a saved checkpoint
+python -m bo.run_bo --help           # Bayesian optimisation from the command line
+python -m bo.app                     # interactive dashboard (below)
+python -m bo.challenge_benchmark all # U-Net accuracy and BO on the challenge test conditions
 ```
 
 Model weights (`*.pth`) and cached datasets are not in the repository. Run
-`train_unet.py` once to create them.
+`python -m unet.train` once to create them.
+
+The four packages can also be used from Python:
+
+```python
+from twinlitho import Process, TwinLitho            # digital twin
+from unet import load_unet, UNetDevelopModel         # U-Net surrogate
+from bo import ImageBO, ProcessSpace                 # Bayesian optimisation
+from dataset import challenge_targets, bowtie_lines  # targets and datasets
+
+exposure = TwinLitho(Process(dx=2, dy=-1)).forward(dose_map)
+```
 
 ## Interactive BO dashboard
 
 ```bash
-cd unet_bo
-python bo_app.py                     # http://localhost:8050
-python bo_app.py --port 8080 --host 0.0.0.0   # other port / reachable from another machine
+python -m bo.app                                 # http://localhost:8050
+python -m bo.app --port 8080 --host 0.0.0.0      # other port / reachable from another machine
 ```
 
 The dashboard uses only the Python standard library on top of the project code. It loads
@@ -135,7 +147,7 @@ the developed pattern with extra and missing pixels marked, and the U-Net predic
 (top of this page).
 
 When a run finishes (or after **Stop**), the dashboard saves the following to
-`unet_bo/results/bo_app/<run>/`:
+`results/bo_app/<run>/`:
 * the PNGs;
 * `summary.json`;
 * `best_dose_map.npz`;
@@ -144,19 +156,30 @@ When a run finishes (or after **Stop**), the dashboard saves the following to
 ## Repository layout
 
 ```
-TwinLitho_Challenge.ipynb / .pdf   challenge notebook and slides (digital twin, benchmark, v2 JSON engine)
-UNET.ipynb                         original U-Net notebook
-report/                            report.tex / report.pdf, make_figures.py
-unet_bo/                           surrogate + BO code (details in unet_bo/README.md)
-  physics.py, twinlitho_sim.py     batched GPU forward model, verified against the notebook
-  dataset.py, train_unet.py        synthetic non-uniform dose maps, training
-  unet.py, encoding.py             10-channel U-Net (viridis dose RGB + 7 process channels)
-  surrogate.py, bayes_opt.py       robust soft-IoU objective, EI with gradient refinement
-  run_bo.py, run_bo.ipynb          BO runs per geometry family, 1 nm-gap bowtie cases
-  bo_app.py, targets.py            interactive dashboard, target library / uploads
-  twinlitho_export.py              export to the challenge JSON format
-  challenge_benchmark.py           U-Net accuracy and BO on the challenge test conditions
+twinlitho/            digital twin
+  sim.py                reference model from the challenge notebook (Process, TwinLitho, geometry, metrics)
+  batch.py              batched GPU forward model, verified against sim.py
+  v2.py, export.py      challenge v2.0 engine; export to the challenge JSON format
+unet/                 U-Net surrogate
+  model.py, encoding.py 10-channel U-Net (viridis dose RGB + 7 process channels)
+  train.py, evaluate.py training, testing and validation
+  surrogate.py          U-Net as the BO surrogate: robust soft-IoU objective (mu, sigma, gradients)
+  checkpoints/ data/ results/   weights, cached datasets, training and evaluation outputs
+bo/                   Bayesian optimisation
+  design_space.py       process bounds and tolerances, dose-map generator
+  bayes_opt.py          EI with gradient refinement (ImageBO)
+  run_bo.py, run_bo.ipynb   BO runs per geometry family, 1 nm-gap bowtie cases
+  app.py                interactive dashboard
+  challenge_benchmark.py    U-Net accuracy and BO on the challenge test conditions
+dataset/              datasets and targets
+  synthetic.py          synthetic train / val / test / unseen splits for the U-Net
+  targets.py            BO targets: library layouts, bowtie with a set gap, uploads
+  challenge.py          the challenge's 20 benchmark layouts and its three conditions
+results/              BO results (run_bo, notebook, dashboard, challenge benchmark)
+Challenge_statement/  challenge notebook, slides, and the results the notebook writes
+report/               report.tex / report.pdf, make_figures.py
+docs/                 METHODS.md (method in full), README images
 ```
 
 For the method in full (inputs, bounds, tolerances, the objective, the BO loop and the
-outputs), see [`unet_bo/README.md`](unet_bo/README.md).
+outputs), see [`docs/METHODS.md`](docs/METHODS.md).

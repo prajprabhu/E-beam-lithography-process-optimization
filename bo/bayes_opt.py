@@ -31,9 +31,8 @@ import numpy as np
 import torch
 from scipy.stats import norm, qmc
 
-from config import DOSE_CAP
-from design_space import (NOMINAL_DOSE, NOMINAL_PROCESS, PROCESS_NAMES, generator_from_unit,
-                          random_dose_map)
+from twinlitho.config import DOSE_CAP
+from bo.design_space import NOMINAL_DOSE, NOMINAL_PROCESS, PROCESS_NAMES, generator_from_unit, random_dose_map
 
 
 def expected_improvement(mu, sigma, f_best, xi=0.0):

@@ -6,9 +6,9 @@ Design = (dose map, process vector)
   * process  : core, halo, fraction, gain, dx, dy, contrast.
 
 Process bounds stretch reasonably around the values used in
-TwinLitho_Challenge.ipynb (SEM PMMA/Si preset, dx=2, dy=-1, contrast 12).
+Challenge_statement/TwinLitho_Challenge.ipynb (SEM PMMA/Si preset, dx=2, dy=-1, contrast 12).
 `tolerance` is the half-width of random process variation around a setpoint;
-it is how the BO surrogate builds its uncertainty (surrogate.py).
+it is how the BO surrogate builds its uncertainty (unet/surrogate.py).
 
 Random dose maps (training data and the BO starting design) come from
 `random_dose_map`, which fills the target's pixels with values in [0, 4]:
@@ -22,7 +22,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.ndimage import gaussian_filter
 
-from config import DOSE_CAP
+from twinlitho.config import DOSE_CAP, PROCESS_NAMES as TWIN_PROCESS_NAMES
 
 
 @dataclass(frozen=True)
@@ -52,6 +52,7 @@ PROCESS_SPECS = (
     ParamSpec('contrast', 8.0, 20.0, 12.0, 2.0, description='slope of the soft development sigmoid'),
 )
 PROCESS_NAMES = tuple(s.name for s in PROCESS_SPECS)
+assert PROCESS_NAMES == TWIN_PROCESS_NAMES, 'keep PROCESS_SPECS in the order of twinlitho.config.PROCESS_NAMES'
 SPEC_BY_NAME = {s.name: s for s in PROCESS_SPECS}
 PROCESS_LOW = np.array([s.low for s in PROCESS_SPECS])
 PROCESS_HIGH = np.array([s.high for s in PROCESS_SPECS])

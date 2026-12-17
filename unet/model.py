@@ -1,4 +1,4 @@
-"""U-Net from UNET.ipynb, used as a surrogate of the full lithography process.
+"""U-Net (architecture of the original UNET notebook), used as a surrogate of the full lithography process.
 
 Input (10 channels): the dose map as an RGB image plus one constant channel per
 process parameter (encoding.py). Output (1 channel): logit of the soft
@@ -14,7 +14,7 @@ skip connections. Input height and width must be divisible by 16; the
 import torch
 import torch.nn as nn
 
-from encoding import make_unet_input
+from unet.encoding import make_unet_input
 
 
 class DoubleConv(nn.Module):
@@ -106,8 +106,16 @@ class DoseProcessUNet(nn.Module):
         return self.unet(make_unet_input(dose, process))
 
 
-def load_unet(checkpoint_path, device):
-    """Rebuild the surrogate from a checkpoint written by train_unet.py; returns (model, checkpoint)."""
+def load_unet(checkpoint_path=None, device=None):
+    """Rebuild the surrogate from a checkpoint written by unet/train.py; returns (model, checkpoint).
+
+    Defaults: unet/checkpoints/unet_best.pth, on the GPU if one is available."""
+    if checkpoint_path is None:
+        from unet.config import DEFAULT_CHECKPOINT
+        checkpoint_path = DEFAULT_CHECKPOINT
+    if device is None:
+        from twinlitho.batch import default_device
+        device = default_device()
     ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
     model = DoseProcessUNet(ckpt['in_channels'], ckpt['num_classes']).to(device)
     model.load_state_dict(ckpt['model_state'])

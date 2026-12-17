@@ -40,7 +40,7 @@ def iou_dice(pred, target):
     """Per-sample IoU and Dice of boolean masks shaped (B, ..., H, W).
 
     When both masks are empty the prediction is perfect, so IoU = Dice = 1
-    (same convention as twinlitho_sim.metrics).
+    (same convention as twinlitho.sim.metrics).
     """
     pred, target = pred.bool(), target.bool()
     dims = tuple(range(1, pred.ndim))

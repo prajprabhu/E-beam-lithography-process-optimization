@@ -15,7 +15,7 @@ for
 and saves example predictions and IoU histograms.
 
 Usage:
-    python evaluate_unet.py [--checkpoint checkpoints/unet_best.pth]
+    python -m unet.evaluate [--checkpoint unet/checkpoints/unet_best.pth]      # from the project root
 """
 import argparse
 import json
@@ -24,12 +24,13 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-import plotting
-from config import DEFAULT_CHECKPOINT, DEFAULT_SPLIT_SIZES, RESULTS_DIR
-from dataset import CONTRAST_COL, LithoDataset, load_or_generate
-from physics import default_device
-from seg_metrics import iou_dice, soft_iou
-from unet import load_unet
+from unet import plotting
+from dataset.config import DEFAULT_SPLIT_SIZES
+from unet.config import UNET_RESULTS_DIR, DEFAULT_CHECKPOINT
+from dataset.synthetic import CONTRAST_COL, LithoDataset, load_or_generate
+from twinlitho.batch import default_device
+from unet.metrics import iou_dice, soft_iou
+from unet.model import load_unet
 
 
 @torch.no_grad()
@@ -80,7 +81,7 @@ def summarise(name, m):
 
 
 def run_evaluation(checkpoint=DEFAULT_CHECKPOINT, splits=('test', 'unseen'), batch_size=128,
-                   n_examples=6, out_dir=RESULTS_DIR / 'unet_eval', seed=0):
+                   n_examples=6, out_dir=UNET_RESULTS_DIR / 'unet_eval', seed=0):
     device = default_device()
     model, _ = load_unet(checkpoint, device)
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -1,17 +1,17 @@
 """The TwinLitho challenge benchmark (slides 8 and 9) for the U-Net surrogate and U-Net BO.
 
-Three conditions, exactly as in TwinLitho_Challenge.ipynb (cells 16 to 18):
+Three conditions, exactly as in Challenge_statement/TwinLitho_Challenge.ipynb (cells 16 to 18; dataset/challenge.py):
   * Held-out layouts : lines, dots, rings with seeds 100-103 (12 layouts), nominal process
   * Unseen bowties   : bowtie seeds 200-207 (8 layouts), nominal process
   * Process shift    : the same 12 layouts, planned with the nominal process and scored with a
                        shifted one (core 1.35 nm, gain 0.87, drift (4, 0) px)
 Nominal process = SEM PMMA/Si with drift (2, -1) px. IoU = hard developed pattern (E >= 1) vs target.
 
-Steps (each resumable; results in results/challenge_benchmark/):
-    python challenge_benchmark.py bo         # U-Net BO plan for the 20 layouts (~5 min each on a GPU)
-    python challenge_benchmark.py accuracy   # panel A: U-Net vs twin IoU per condition and data split
-    python challenge_benchmark.py plot       # two-panel figure iou_benchmark.png
-    python challenge_benchmark.py all
+Steps (each resumable; results in results/challenge_benchmark/), run from the project root:
+    python -m bo.challenge_benchmark bo         # U-Net BO plan for the 20 layouts (~5 min each on a GPU)
+    python -m bo.challenge_benchmark accuracy   # panel A: U-Net vs twin IoU per condition and data split
+    python -m bo.challenge_benchmark plot       # two-panel figure iou_benchmark.png
+    python -m bo.challenge_benchmark all
 
 Outputs: bo_plans/<family>_<seed>.npz (best dose map + timing), bo_times.csv (wall-clock time of every
 BO run), benchmark_summary.csv/.md (slide 11 metrics per split and method), unet_accuracy.csv, benchmark_with_unet_bo.csv (challenge CSV format + U-Net BO rows),
@@ -21,30 +21,27 @@ U-Net BO here plans the dose map only: all 7 process parameters are held at the 
 values (the planner may not change the process), and the BO's process-variation uncertainty is the
 same as elsewhere (K = 17 perturbations within the tolerances). The shifted process is never seen by
 the planner. Reference rows for Uniform, Physics 35, ML and ML + refine 5 come from the challenge
-notebook's results/benchmark.csv (the 128 records behind slide 9).
+notebook's Challenge_statement/results/benchmark.csv (the 128 records behind slide 9).
 """
 import argparse
 import csv
 import json
 import time
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
-from config import (BO_LOCAL_DOSE_SIGMA, BO_LOCAL_PROCESS_SIGMA, BO_N_CANDIDATES, BO_N_INIT, BO_N_ITER,
-                    BO_N_REFINE, BO_REFINE_LR, BO_REFINE_STEPS, BO_XI, DEFAULT_CHECKPOINT, N_PROCESS_SAMPLES,
-                    PITCH, RANDOM_SEED, RESULTS_DIR, SIZE, SPLIT_SEED_OFFSET)
-from design_space import NOMINAL_PROCESS, PROCESS_NAMES, process_dict, random_dose_map, sample_generator
-from twinlitho_sim import Process, TwinLitho, geometry, metrics
+from bo.config import (BO_LOCAL_DOSE_SIGMA, BO_LOCAL_PROCESS_SIGMA, BO_N_CANDIDATES, BO_N_INIT, BO_N_ITER,
+                       BO_N_REFINE, BO_REFINE_LR, BO_REFINE_STEPS, BO_XI, N_PROCESS_SAMPLES)
+from dataset.config import RANDOM_SEED, SPLIT_SEED_OFFSET
+from twinlitho.config import PITCH, RESULTS_DIR, SIZE
+from unet.config import DEFAULT_CHECKPOINT
+from bo.design_space import NOMINAL_PROCESS, PROCESS_NAMES, process_dict, random_dose_map, sample_generator
+from twinlitho.sim import Process, TwinLitho, geometry, metrics
+from dataset.challenge import (CHALLENGE_CSV, CONDITIONS, NOMINAL, SHIFTED, TEST_CASES, UNSEEN_CASES,
+                               challenge_target)
 
 OUT = RESULTS_DIR / 'challenge_benchmark'
-CHALLENGE_CSV = RESULTS_DIR.parents[1] / 'results' / 'benchmark.csv'
-TEST_CASES = [(f, s) for f in ('lines', 'dots', 'rings') for s in range(100, 104)]
-UNSEEN_CASES = [('bowtie', s) for s in range(200, 208)]
-CONDITIONS = ('Held-out layouts', 'Unseen bowties', 'Process shift')
-NOMINAL = Process(pitch=PITCH, dx=2, dy=-1)                       # SEM PMMA/Si, challenge cell 4
-SHIFTED = replace(NOMINAL, dx=4, dy=0, gain=0.87, core=1.35)      # challenge cell 18
 METHODS = ['Uniform', 'Physics 35', 'ML', 'ML + refine 5', 'U-Net BO']
 SPLITS = ('train', 'val', 'test')
 
@@ -77,11 +74,11 @@ class TimedObjective:
 # ------------------------------------------------------------------------------------------------
 def run_bo_plans():
     import torch
-    from bayes_opt import ImageBO
-    from design_space import ProcessSpace, process_variation_offsets
-    from physics import BatchSimulator, default_device
-    from surrogate import PhysicsDevelopModel, RobustIoUObjective, UNetDevelopModel
-    from unet import load_unet
+    from bo.bayes_opt import ImageBO
+    from bo.design_space import ProcessSpace, process_variation_offsets
+    from twinlitho.batch import BatchSimulator, default_device
+    from unet.surrogate import PhysicsDevelopModel, RobustIoUObjective, UNetDevelopModel
+    from unet.model import load_unet
 
     device = default_device()
     model, ckpt = load_unet(DEFAULT_CHECKPOINT, device)
@@ -94,7 +91,7 @@ def run_bo_plans():
         path = plan_dir / f'{family}_{seed}.npz'
         if path.exists():
             continue
-        target = geometry(family, seed, SIZE, PITCH).astype(float)
+        target = challenge_target(family, seed)
         observer = TimedObjective(RobustIoUObjective(phys, target, offsets))
         bo = ImageBO(target, pspace, RobustIoUObjective(unet, target, offsets),
                      observer, n_init=BO_N_INIT, n_iter=BO_N_ITER,
@@ -167,9 +164,9 @@ def unet_accuracy(n=300):
     twin pattern is not empty.
     """
     import torch
-    from physics import BatchSimulator, default_device
-    from seg_metrics import iou_dice, soft_iou
-    from unet import load_unet
+    from twinlitho.batch import BatchSimulator, default_device
+    from unet.metrics import iou_dice, soft_iou
+    from unet.model import load_unet
 
     device = default_device()
     model, _ = load_unet(DEFAULT_CHECKPOINT, device)

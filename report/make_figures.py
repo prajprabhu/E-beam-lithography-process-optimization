@@ -1,4 +1,4 @@
-"""Build the compact report figures from the saved unet_bo results.
+"""Build the compact report figures from the saved BO results (results/) and the U-Net modules.
 
 Run from anywhere with the twinlitho environment:
     python report/make_figures.py
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'unet_bo'))
+sys.path.insert(0, str(ROOT))
 
 import matplotlib
 matplotlib.use('Agg')
@@ -17,12 +17,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from config import DEFAULT_CHECKPOINT, DEFAULT_SPLIT_SIZES, DOSE_CAP, PITCH, RESULTS_DIR, SIZE
-from dataset import CONTRAST_COL, load_or_generate
-from encoding import dose_to_rgb_numpy
-from physics import default_device
-from twinlitho_sim import Process, TwinLitho
-from unet import load_unet
+from dataset.config import DEFAULT_SPLIT_SIZES
+from twinlitho.config import DOSE_CAP, PITCH, RESULTS_DIR, SIZE
+from unet.config import DEFAULT_CHECKPOINT
+from dataset.synthetic import CONTRAST_COL, load_or_generate
+from unet.encoding import dose_to_rgb_numpy
+from twinlitho.batch import default_device
+from twinlitho.sim import Process, TwinLitho
+from unet.model import load_unet
 
 OUT = ROOT / 'report' / 'figures'
 OUT.mkdir(parents=True, exist_ok=True)
@@ -114,8 +116,8 @@ def twin_steps():
     Columns: dose D | K*D (scatter) | E = g Shift(K*D) | soft map expit(gamma (E-1)) | hard map E >= 1 vs target.
     Rows 1-4 use the notebook process (SEM PMMA/Si, drift (2, -1) px); row 5 uses its BO process.
     """
-    from design_space import NOMINAL_PROCESS, PROCESS_NAMES, random_dose_map
-    from twinlitho_sim import geometry, metrics, shift
+    from bo.design_space import NOMINAL_PROCESS, PROCESS_NAMES, random_dose_map
+    from twinlitho.sim import geometry, metrics, shift
 
     target = geometry('bowtie', 2026, SIZE, PITCH).astype(float)
     rng = np.random.default_rng(3)

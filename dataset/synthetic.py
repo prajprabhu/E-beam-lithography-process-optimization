@@ -1,7 +1,7 @@
 """Synthetic training data: (non-uniform dose map, process parameters) -> soft developed map.
 
 Each sample:
-  1. a random target layout from twinlitho_sim.geometry (family, seed),
+  1. a random target layout from twinlitho.sim.geometry (family, seed),
   2. a random NON-UNIFORM dose map: the target's pixels are filled with doses
      in [0, 4] (design_space.random_dose_map; uniform, fully random and
      smoothed fills are all included),
@@ -21,12 +21,11 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from config import (DATA_DIR, PITCH, RANDOM_SEED, SIZE, SPLIT_SEED_OFFSET,
-                    TRAIN_FAMILIES, UNSEEN_FAMILY)
-from design_space import (PROCESS_NAMES, process_dict, random_dose_map, sample_generator,
-                          sample_process)
-from physics import BatchSimulator
-from twinlitho_sim import geometry
+from dataset.config import DATA_DIR, RANDOM_SEED, SPLIT_SEED_OFFSET, TRAIN_FAMILIES, UNSEEN_FAMILY
+from twinlitho.config import PITCH, SIZE
+from bo.design_space import PROCESS_NAMES, process_dict, random_dose_map, sample_generator, sample_process
+from twinlitho.batch import BatchSimulator
+from twinlitho.sim import geometry
 
 DATA_FORMAT = 'nonuniform-v1'
 CONTRAST_COL = PROCESS_NAMES.index('contrast')
